@@ -4,7 +4,7 @@ published: 2026-11-23
 description: "和 mortal 师傅一起打的线上赛，做了一些 web 和 misc 。"
 image: ""
 tags: []
-category: ""
+category: "CTF"
 draft: false
 ---
 > 勉强做了些题，感觉做了挺久的，但好像回看 wp 也没有很多内容，或许很多时间都花在了头脑风暴上？
