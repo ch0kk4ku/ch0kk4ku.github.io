@@ -28,17 +28,29 @@ import { slugifySegment } from "./lib/slug.js";
 const argv = process.argv.slice(2);
 const flags = new Map();
 const inputs = [];
+
+/** 布尔开关不消费下一个参数（否则 `--dry-run "图.png"` 会把路径吃掉） */
+const BOOLEAN_FLAGS = new Set(["dry-run", "keep-names"]);
+
 for (let i = 0; i < argv.length; i += 1) {
 	const arg = argv[i];
 	if (arg.startsWith("--")) {
 		const [key, ...rest] = arg.slice(2).split("=");
-		const value =
-			rest.length > 0
-				? rest.join("=")
-				: argv[i + 1] && !argv[i + 1].startsWith("--")
-					? argv[++i]
-					: "";
-		flags.set(key, value);
+		if (rest.length > 0) {
+			flags.set(key, rest.join("="));
+			continue;
+		}
+		if (BOOLEAN_FLAGS.has(key)) {
+			flags.set(key, "");
+			continue;
+		}
+		const next = argv[i + 1];
+		if (next !== undefined && !next.startsWith("--")) {
+			flags.set(key, next);
+			i += 1;
+		} else {
+			flags.set(key, "");
+		}
 	} else {
 		inputs.push(arg);
 	}

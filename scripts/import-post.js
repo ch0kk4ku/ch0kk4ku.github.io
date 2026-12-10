@@ -71,17 +71,42 @@ function readSiteTimezone() {
 const argv = process.argv.slice(2);
 const flags = new Map();
 const positional = [];
+
+/**
+ * 布尔开关：这些参数后面从不跟值，不能把下一个参数吞成自己的值。
+ * 否则 `--update "路径"` 会把路径吃掉，导致「没给文件路径」。
+ */
+const BOOLEAN_FLAGS = new Set([
+	"update",
+	"dry-run",
+	"no-images",
+	"no-lqip",
+	"allow-missing",
+	"keep-wikilinks",
+	"strip-prefix",
+	"keep-names",
+]);
+
 for (let i = 0; i < argv.length; i += 1) {
 	const arg = argv[i];
 	if (arg.startsWith("--")) {
 		const [key, ...rest] = arg.slice(2).split("=");
-		const value =
-			rest.length > 0
-				? rest.join("=")
-				: argv[i + 1] && !argv[i + 1].startsWith("--")
-					? argv[++i]
-					: "";
-		flags.set(key, value);
+		if (rest.length > 0) {
+			flags.set(key, rest.join("="));
+			continue;
+		}
+		if (BOOLEAN_FLAGS.has(key)) {
+			flags.set(key, "");
+			continue;
+		}
+		// 需要取值的参数：下一个不是 -- 开头才当作值
+		const next = argv[i + 1];
+		if (next !== undefined && !next.startsWith("--")) {
+			flags.set(key, next);
+			i += 1;
+		} else {
+			flags.set(key, "");
+		}
 	} else {
 		positional.push(arg);
 	}
