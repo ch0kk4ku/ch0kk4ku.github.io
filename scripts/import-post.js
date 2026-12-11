@@ -42,7 +42,12 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import sharp from "sharp";
-import { buildPostsIndex, resolveTarget } from "./lib/posts-index.js";
+import {
+	buildPostsIndex,
+	findPostByContent,
+	findPostByTitle,
+	resolveTarget,
+} from "./lib/posts-index.js";
 import { slugifyPath, slugifySegment } from "./lib/slug.js";
 
 const REPO_ROOT = path.resolve(
@@ -643,7 +648,73 @@ const baseName = path.basename(sourcePath).replace(/\.(md|mdx)$/i, "");
 const cleanName = stripBracketPrefix(baseName) || baseName;
 const titleSource = flags.has("strip-prefix") ? cleanName : baseName;
 const title = flags.get("title") || firstHeading(normalizedBody) || titleSource;
-const slug = flags.get("slug") || slugifyPath(cleanName);
+let slug = flags.get("slug") || slugifyPath(cleanName);
+
+const updateMode = flags.has("update");
+const postFileFor = (s) => path.join("src/content/posts", `${s}.md`);
+const postExists = (s) => fs.existsSync(path.resolve(postFileFor(s)));
+
+// ---------------------------------------------------------------------------
+// 改名识别：笔记改名后，slug 会变，但文章其实是同一篇
+//
+// Obsidian 里标题即文件名，改标题等于改文件名。如果不处理，重新导入会把它当成
+// 新文章，导致站上出现两篇内容相同的文章，旧网址也不会更新。
+//
+// 认人顺序：
+//   1. 标题（能处理大小写/标点差异）
+//   2. 正文重合率（能处理"彻底换了标题"的真正改名，实测区分度 100% vs <5%）
+// 认出后**保持旧文件名**，只更新标题与正文，旧网址不失效。
+// ---------------------------------------------------------------------------
+
+let renamed = null;
+if (!flags.has("slug") && !postExists(slug)) {
+	const index = buildPostsIndex();
+
+	const byTitle = findPostByTitle(index, title);
+	if (byTitle && byTitle.slug !== slug) {
+		renamed = {
+			oldSlug: byTitle.slug,
+			oldTitle: byTitle.title,
+			oldFile: byTitle.rel,
+			newSlug: slug,
+			via: "标题相同",
+		};
+	} else {
+		const byContent = findPostByContent(index, normalizedBody);
+		if (byContent && byContent.post.slug !== slug) {
+			renamed = {
+				oldSlug: byContent.post.slug,
+				oldTitle: byContent.post.title,
+				oldFile: byContent.post.rel,
+				newSlug: slug,
+				via: `正文重合 ${(byContent.score * 100).toFixed(0)}%`,
+			};
+		}
+	}
+
+	if (renamed) slug = renamed.oldSlug; // 网址沿用旧的
+}
+
+if (renamed && !updateMode) {
+	console.error(
+		[
+			"",
+			"这篇笔记看起来是已有文章的「改名」：",
+			`  已有文章：${renamed.oldFile}（标题「${renamed.oldTitle}」）`,
+			`  判定依据：${renamed.via}`,
+			`  旧网址  ：/posts/${renamed.oldSlug}/`,
+			`  新文件名派生出的网址：/posts/${renamed.newSlug}/`,
+			"",
+			"为了不让旧链接失效，默认保持旧网址、只更新标题与正文。请加 --update 执行：",
+			`  pnpm update-post "${sourcePath}"`,
+			"",
+			"如果你确实想让它变成一篇独立的新文章（新网址），请显式指定 slug：",
+			`  pnpm import-post "${sourcePath}" --slug=${renamed.newSlug}`,
+			"",
+		].join("\n"),
+	);
+	process.exit(1);
+}
 
 // ---------------------------------------------------------------------------
 // 图片与内链处理（放在推导简介之前，避免语法污染简介）
@@ -705,7 +776,6 @@ const today = new Intl.DateTimeFormat("en-CA", {
 
 const targetRel = path.join("src/content/posts", `${slug}.md`);
 const targetPath = path.resolve(targetRel);
-const updateMode = flags.has("update");
 const targetExists = fs.existsSync(targetPath);
 
 let existingFrontRaw = "";
@@ -823,6 +893,11 @@ console.log(`标签    : ${tags.join(", ") || "（无）"}`);
 console.log(`分类    : ${category || "（无）"}`);
 console.log(`简介    : ${description}`);
 console.log(`目标    : ${targetRel}`);
+if (renamed) {
+	console.log(
+		`改名识别: 原为 ${renamed.oldFile}（标题「${renamed.oldTitle}」），将保持旧网址 /posts/${slug}/`,
+	);
+}
 console.log(`正文字数: ${normalizedBody.length} 字符`);
 console.log("\n所做的规范化：");
 if (modifications.length === 0) console.log("  （无需修改）");
