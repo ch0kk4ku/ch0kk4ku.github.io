@@ -161,4 +161,25 @@ import { Badge, StepItem, Steps, TabGroup, Timeline, TimelineItem } from '@compo
 
 ---
 
+### 页内工具：`PickleStackTool`
+
+讲 pickle 反序列化的文章可以嵌一个可拖动、可最小化的栈机浮窗，逐步展示字节偏移、栈、memo 和每条指令的作用：
+
+```mdx
+import { PickleStackTool } from "@/components/tools";
+
+<PickleStackTool client:visible preset="rce0" label="打开栈机演示" />
+```
+
+| 属性 | 说明 |
+| :--- | :--- |
+| `preset` | `basic` / `memo` / `recursive` / `rce0` / `rce4` / `widget` |
+| `payload` | 直接给十六进制字节，优先于 preset |
+| `defaultOpen` | 是否一挂载就展开（默认 `false`） |
+| `label` / `title` | 启动按钮 / 面板标题 |
+
+面板里的「自定义」按钮可以临时粘贴任意十六进制对照。解析与 UI 完全解耦，细节见 `docs/页内工具组件.md`。
+
+---
+
 更多信息，请查看 [MDX 文档](https://mdxjs.com/)

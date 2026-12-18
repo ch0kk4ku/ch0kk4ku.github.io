@@ -15,3 +15,6 @@ export { default as Steps } from "@/components/common/Steps.astro";
 export { default as TabGroup } from "@/components/common/TabGroup.svelte";
 export { default as Timeline } from "@/components/common/Timeline.astro";
 export { default as TimelineItem } from "@/components/common/TimelineItem.astro";
+
+// 页内工具组件请从 "@/components/tools" 单独引入，不要放进这个公共集合：
+// 这里的导出会被所有引用 firefly-mdx 的 MDX 页面带进模块图，工具只在真正用到它的页面加载。

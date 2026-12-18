@@ -38,11 +38,25 @@ package-lock.json
 bun.lockb
 yarn.lock
 
+# 本地验证产物（pickle 对照测试 / 独立预览）
+.tmp/
+scripts/.pickle-oracle.json
+scripts/pickle-oracle.py
+scripts/pickle-parity.mjs
+scripts/tsconfig.pickle-parity.json
+
+
 # ide
 .idea
 *.iml
 
 # docs
+# 主题自带的 README/截图继续跟踪；下面是本地私人文档，不提交
+docs/博客管理指南.md
+docs/本地化改造记录.md
+docs/本地运行与写作指南.md
+docs/配置修改速查.md
+docs/页内工具组件.md
 Firefly-docs/
 
 # lite 版本
