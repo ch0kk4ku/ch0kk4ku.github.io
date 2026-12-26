@@ -105,6 +105,11 @@ const posterAvatarUrl = getDirectImageUrl(profileConfig.avatar);
 const posterAvatarSelector = profileConfig.avatar
 	? ".profile-avatar-image img"
 	: null;
+// 分享海报里的链接与二维码必须指向正式站点；dev 下 Astro.url 是 localhost
+const sharePostUrl = new URL(
+	getPostUrlBySlug(entry.id),
+	siteConfig.site_url,
+).toString();
 
 dayjs.extend(utc);
 
@@ -480,7 +485,7 @@ const seriesData = await getSeriesPosts(entry);
                             pubDate={formatDateToYYYYMMDD(entry.data.published)}
                             coverImage={posterCoverUrl}
                             coverImageSelector={posterCoverSelector}
-                            url={Astro.url.href}
+                            url={sharePostUrl}
                             siteTitle={siteConfig.title}
                             avatar={posterAvatarUrl}
                             avatarSelector={posterAvatarSelector}
@@ -570,7 +575,7 @@ const seriesData = await getSeriesPosts(entry);
                             pubDate={formatDateToYYYYMMDD(entry.data.published)}
                             coverImage={posterCoverUrl}
                             coverImageSelector={posterCoverSelector}
-                            url={Astro.url.href}
+                            url={sharePostUrl}
                             siteTitle={siteConfig.title}
                             avatar={posterAvatarUrl}
                             avatarSelector={posterAvatarSelector}
