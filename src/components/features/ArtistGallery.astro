@@ -3,7 +3,7 @@
  * 「常听音乐人」卡片长廊
  *
  * - 横向可滚动；卡片可点击翻面（正面：照片 + 名字 + 别名；背面：推荐歌曲）
- * - **纯 CSS 交互**：隐藏 checkbox + :checked 驱动 3D 翻转，组件不输出任何 <script>
+ * - **纯 CSS 交互**：隐藏 checkbox + :checked 驱动 3D 翻转，组件本体不输出脚本标签
  *   （主题用 Swup 做无刷新切页，内联脚本会被重复执行，纯 CSS 可完全绕开该问题；
  *     同时保留键盘可操作性：Tab 聚焦 + 空格翻面）
  * - 数据来自 src/data/artists.json（由 `pnpm artists` 生成，picks 可手工编辑）
