@@ -254,14 +254,14 @@ export const siteConfig: SiteConfig = {
 		showLastModified: true,
 		// 文章过期阈值（天数），超过此天数才显示"上次编辑"卡片
 		outdatedThreshold: 30,
-		// 是否显示文章页的分享按钮
-		share: true,
+		// 是否显示文章页的分享按钮（已按需求关闭）
+		share: false,
 		// 是否显示上一篇/下一篇文章导航
 		postNavigation: true,
-		// 是否显示相关文章推荐
-		relatedPosts: true,
-		// 是否显示随机文章推荐
-		randomPosts: true,
+		// 是否显示相关文章推荐（已按需求关闭）
+		relatedPosts: false,
+		// 是否显示随机文章推荐（已按需求关闭）
+		randomPosts: false,
 		// OpenGraph图片功能，注意开启后要渲染很长时间，不建议本地调试的时候开启
 		// 已按本地开发体验关闭；需要社交平台分享大图时再改回 true
 		generateOgImages: false,

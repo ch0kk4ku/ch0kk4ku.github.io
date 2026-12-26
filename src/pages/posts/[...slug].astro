@@ -196,7 +196,10 @@ const jsonLd = {
 	],
 };
 
-const relatedPosts = await getRelatedPosts(entry, 5);
+// 相关文章开关关闭时不再计算，避免白白跑一遍相似度
+const relatedPosts = siteConfig.post.relatedPosts
+	? await getRelatedPosts(entry, 5)
+	: [];
 const seriesData = await getSeriesPosts(entry);
 ---
 
