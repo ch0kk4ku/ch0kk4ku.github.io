@@ -1,15 +1,15 @@
 /**
- * 共用小工具：把标题/文件名转成 URL 友好的 slug。
+ * Convert titles and filenames to URL-friendly slugs.
  *
- * 中文会转成拼音（与 pnpm new-post 的行为一致），例如：
- *   "测试文章名称" -> "ce-shi-wen-zhang-ming-cheng"
+ * Chinese characters are transliterated to pinyin, as in `pnpm new-post`:
+ *   "测试文章名称" (sample Chinese post title) -> "ce-shi-wen-zhang-ming-cheng"
  *   "TSCTF-J2026 Writeup" -> "tsctf-j2026-writeup"
  */
 import { pinyin } from "pinyin-pro";
 
 const HAN = /[\u4e00-\u9fff]/;
 
-/** 单个路径片段转 slug（中文转拼音，其余字符保留字母数字与连字符） */
+/** Slugify one path segment: transliterate Chinese and keep only ASCII letters, digits, and hyphens. */
 export function slugifySegment(segment) {
 	if (!HAN.test(segment)) {
 		return segment
@@ -42,7 +42,7 @@ export function slugifySegment(segment) {
 		.replace(/^-|-$/g, "");
 }
 
-/** 整个路径转 slug，保留 "/" 分层结构 */
+/** Slugify a full path while preserving its slash-separated structure. */
 export function slugifyPath(pathLike) {
 	return pathLike
 		.split("/")

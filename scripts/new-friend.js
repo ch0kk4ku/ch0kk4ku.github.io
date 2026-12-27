@@ -1,34 +1,34 @@
 /**
- * 友链维护工具（交互式）
+ * Interactive blogroll maintenance tool.
  *
- * 用法：
- *   pnpm friend            交互式添加一条友链
- *   pnpm friend:list       列出当前所有友链
- *   pnpm friend:edit       交互式编辑某条友链（回车 = 保持原值）
- *   pnpm friend:remove     交互式移除一条友链
+ * Usage:
+ *   pnpm friend            Add a blogroll entry interactively
+ *   pnpm friend:list       List all current entries
+ *   pnpm friend:edit       Edit an entry interactively (press Enter to keep a value)
+ *   pnpm friend:remove     Remove an entry interactively
  *
- * 编辑也可以用纯参数（不会发问，只改显式给出的字段）：
- *   pnpm friend:edit --index=2 --title="新名字" --url="https://new.example"
- *   pnpm friend:edit --index=2 --img="D:\pics\new.png"   # 换头像，自动裁方自托管
- *   pnpm friend:edit --index=2 --remove-image            # 清空头像
- *   pnpm friend:edit --index=2 --disable                 # 停用（卡片不再显示）
+ * Options can edit only the specified fields without prompting:
+ *   pnpm friend:edit --index=2 --title="New name" --url="https://new.example"
+ *   pnpm friend:edit --index=2 --img="D:\pics\new.png"   # Replace, crop, and self-host the avatar
+ *   pnpm friend:edit --index=2 --remove-image            # Clear the avatar
+ *   pnpm friend:edit --index=2 --disable                 # Disable the entry and hide its card
  *
- * 它只做一件事：把你填的信息追加进 src/config/friendsConfig.ts 的 friendsConfig 数组，
- * 不需要你手写 TypeScript 对象，也不会碰文件里的其它内容。
+ * The script writes entries to the friendsConfig array in src/config/friendsConfig.ts.
+ * It leaves the rest of the file alone and requires no hand-written TypeScript objects.
  *
- * 头像图片（本项目采用「自托管」，默认按中间裁成正方形）：
- *   支持三种输入：本地图片文件、远程 URL、/ 开头的站内路径。
- *   博客园、微博、B 站等图床校验 Referer，页面直接引用远程图片会 403，
- *   所以远程 URL 会由脚本自己取回来，和本地文件一样裁方后存到本地：
+ * Avatars are self-hosted and center-cropped to a square by default.
+ *   Accepted inputs: local image file, remote URL, or site-relative path starting with `/`.
+ *   Image hosts such as CNBlogs, Weibo, and Bilibili may return 403 for hotlinked images.
+ *   The script downloads remote images and crops them like local files:
  *
- *     pnpm friend --title="朋友的博客" --url="https://friend.com" --img="https://friend.com/a.png"
- *     pnpm friend --title="朋友的博客" --url="https://friend.com" --img="D:\pics\avatar.jpg"
- *       -> 都存到 public/friends/朋友的博客.png，配置里写成 /friends/朋友的博客.png
+ *     pnpm friend --title="Friend's blog" --url="https://friend.com" --img="https://friend.com/a.png"
+ *     pnpm friend --title="Friend's blog" --url="https://friend.com" --img="D:\pics\avatar.jpg"
+ *       Both save to public/friends/ and write a /friends/ path to the config.
  *
- *   可选参数：
- *     --no-crop      不裁剪，保留原始比例
- *     --embed        小图（<=256 KB）转成 data URI 内嵌进配置
- *     --no-download  远程 URL 不做处理，保留原始地址
+ *   Options:
+ *     --no-crop      Keep the original aspect ratio
+ *     --embed        Embed small images (up to 256 KB) as data URIs in the config
+ *     --no-download  Keep the original remote URL without processing the image
  */
 import fs from "node:fs";
 import path from "node:path";
@@ -38,7 +38,7 @@ import { fileURLToPath } from "node:url";
 import sharp from "sharp";
 import { slugifySegment } from "./lib/slug.js";
 
-// 配置文件路径可用环境变量覆盖（测试用：在仓库内用临时副本验证而不动真实配置）
+// Override the configuration path to test with a temporary copy instead of the real config.
 const CONFIG_PATH = process.env.FRIEND_CONFIG_PATH
 	? path.resolve(process.env.FRIEND_CONFIG_PATH)
 	: path.resolve("src/config/friendsConfig.ts");
@@ -49,7 +49,7 @@ const REPO_ROOT = path.resolve(
 const ARRAY_START = "export const friendsConfig: FriendLink[] = [";
 
 // ---------------------------------------------------------------------------
-// 读取与解析
+// Read and parse the config
 // ---------------------------------------------------------------------------
 
 function readConfig() {
@@ -60,7 +60,7 @@ function readConfig() {
 	return fs.readFileSync(CONFIG_PATH, "utf8");
 }
 
-/** 找到 friendsConfig 数组的内容区间 [start, end) */
+/** Find the bounds [start, end) of the friendsConfig array contents. */
 function arrayBounds(text) {
 	const start = text.indexOf(ARRAY_START);
 	if (start === -1) {
@@ -106,7 +106,7 @@ function arrayBounds(text) {
 	process.exit(1);
 }
 
-/** 从数组文本里提取出已有的友链条目（按 title 粗略识别） */
+/** Identify existing blogroll entries by their title field. */
 function parseEntries(body) {
 	const entries = [];
 	const re = /\{\s*title:\s*"((?:[^"\\]|\\.)*)"/g;
@@ -117,35 +117,35 @@ function parseEntries(body) {
 }
 
 // ---------------------------------------------------------------------------
-// 生成与写入
+// Generate and write entries
 // ---------------------------------------------------------------------------
 
-/** 转义成 TypeScript 双引号字符串里的内容（不要叫 escape，那是全局函数） */
+/** Escape text for a double-quoted TypeScript string without shadowing the global `escape` function. */
 const escapeForTs = (value) =>
 	String(value).replace(/\\/g, "\\\\").replace(/"/g, '\\"');
 
 // ---------------------------------------------------------------------------
-// 头像处理：本地文件 / 远程图片 -> 裁成正方形 -> 自托管到 public/friends/
+// Avatar processing: crop local or remote images and self-host them in public/friends/.
 // ---------------------------------------------------------------------------
 //
-// 支持的输入（--img 或交互式填写）：
-//   1. 本地图片文件：Windows 路径（D:\pic\a.png）、相对路径（./a.png / pic/a.png）、file:// URL
-//   2. 远程 URL     ：自动下载（不带 Referer，绕开博客园等图床的防盗链）
-//   3. / 开头的站内路径、data: URI：原样保留，不做处理
+// Accepted inputs (via --img or the interactive prompt):
+//   1. Local image files: Windows paths (D:\pic\a.png), relative paths (./a.png or pic/a.png), and file:// URLs.
+//   2. Remote URLs: downloaded directly without sending a Referer header.
+//   3. Site-relative paths starting with / and data: URIs: kept as supplied.
 //
-// 处理规则：
-//   · 默认按「中间裁剪」成正方形（取短边，position: centre），与卡片显示形状一致
-//   · --no-crop    保留原始比例，只做拷贝/下载
-//   · --embed      小图（<=256 KB）转成 data URI 内嵌进配置，否则仍自托管
-//   · --no-download 远程 URL 不做处理，原样保留
-//   · SVG 与动图（GIF/APNG）不裁剪、不重编码，原样拷贝，避免毁掉矢量与动画
-//   · JPEG 输出会去掉 alpha（避免出现粉边），其他格式保留透明通道
+// Processing rules:
+//   - By default, center-crop to a square using the shorter side.
+//   - --no-crop keeps the original aspect ratio.
+//   - --embed stores images up to 256 KB as data URIs; larger images are still self-hosted.
+//   - --no-download keeps remote URLs as supplied.
+//   - Copy SVG and animated formats (GIF/APNG) without cropping or re-encoding to preserve them.
+//   - Flatten alpha for JPEG to prevent colored fringes; keep transparency in other formats.
 
 const FRIENDS_PUBLIC_DIR = path.resolve("public/friends");
-const EMBED_SIZE_LIMIT = 256 * 1024; // 超过这个大小就不建议内嵌
+const EMBED_SIZE_LIMIT = 256 * 1024; // Do not embed images larger than this.
 
-// 友链头像的尺寸上限：卡片显示 64px，3x 屏取 192px，留余量到 256px 足够清晰。
-// 目标体积用于循环降质量，避免有人上传几 MB 的大图直接进仓库。
+// Cards show avatars at 64 px; 256 px covers 3x screens with room to spare.
+// Lower encoding quality toward the size target so multi-megabyte uploads do not enter the repository.
 const AVATAR_MAX_SIDE = 256;
 const AVATAR_TARGET_BYTES = 120 * 1024;
 const UA =
@@ -175,16 +175,16 @@ const EXT_BY_MIME = {
 	"image/bmp": "bmp",
 };
 
-// 不经 sharp 重编码、直接原样存盘的格式
+// Save these formats as supplied rather than re-encoding them with sharp.
 const PASSTHROUGH_MIME = new Set(["image/svg+xml", "image/gif"]);
 
-/** 生成 public/friends/ 下的文件名（按站点名转拼音） */
+/** Derive a filename under public/friends/ from the site's title. */
 function safeFileName(title, ext) {
 	const base = slugifySegment(title) || "friend";
 	return `${base}.${ext}`;
 }
 
-/** 判断是否为本地文件输入，返回绝对路径（不是则返回 null） */
+/** Return the absolute path of a local file, or null if it cannot be resolved. */
 function resolveLocalFile(value) {
 	let candidate = value;
 	if (/^file:\/\//i.test(value)) {
@@ -202,14 +202,14 @@ function resolveLocalFile(value) {
 		try {
 			if (fs.existsSync(p) && fs.statSync(p).isFile()) return p;
 		} catch {
-			// 忽略无权限等异常，继续尝试下一个
+			// Ignore permission and similar errors, then try the next path.
 		}
 	}
 	return null;
 }
 
 /**
- * 按需裁成正方形（居中，取短边），并保持原格式返回。
+ * Center-crop to a square when requested, preserving the source format where possible.
  * @returns {Promise<{buffer: Buffer, format: string, mime: string, cropped: boolean, note: string}>}
  */
 async function toSquareBuffer(input, { crop }) {
@@ -227,7 +227,7 @@ async function toSquareBuffer(input, { crop }) {
 			? "image/jpeg"
 			: (MIME_BY_EXT[format] ?? "image/png");
 
-	// 矢量与动图原样返回，避免破坏
+	// Keep vector and animated images unchanged.
 	if (PASSTHROUGH_MIME.has(mime) || pages > 1) {
 		const reason = mime === "image/svg+xml" ? "SVG" : "动图";
 		const buffer = isBuffer ? input : fs.readFileSync(input);
@@ -241,7 +241,7 @@ async function toSquareBuffer(input, { crop }) {
 	}
 
 	if (!crop || width === 0 || height === 0 || width === height) {
-		// 不裁剪也要压：统一交给下面的编码流程限尺寸/限体积
+		// Even without cropping, encode the image to limit its dimensions and size.
 		const isAlreadySquare = width === height && width > 0;
 		const out = await encodeAvatar(input, isBuffer, mime);
 		return {
@@ -267,8 +267,8 @@ async function toSquareBuffer(input, { crop }) {
 }
 
 /**
- * 统一编码：限制最长边不超过 AVATAR_MAX_SIDE，并循环降质量直到体积达标。
- * 友链卡片头像显示只有 64px，没必要保留原始大图。
+ * Cap the longest side at AVATAR_MAX_SIDE and lower quality toward the size target.
+ * Blogroll cards show avatars at only 64 px, so there is no need to keep large originals.
  */
 async function encodeAvatar(input, isBuffer, mime, cropSide) {
 	const limit = cropSide
@@ -304,7 +304,7 @@ async function encodeAvatar(input, isBuffer, mime, cropSide) {
 		}
 	};
 
-	// 起始质量按格式给一个合理值，超体积再逐档下调
+	// Start with a format-specific quality and lower it in steps if the image is too large.
 	let quality = mime === "image/avif" ? 70 : 84;
 	let buffer = await build(quality);
 	while (buffer.length > AVATAR_TARGET_BYTES && quality > 48) {
@@ -320,7 +320,7 @@ async function encodeAvatar(input, isBuffer, mime, cropSide) {
 	};
 }
 
-/** 写入 public/friends/ 并返回站内路径 */
+/** Save the avatar under public/friends/ and return its site-relative path. */
 function saveToPublic(title, prepared) {
 	const ext =
 		prepared.format === "jpeg" ? "jpg" : (EXT_BY_MIME[prepared.mime] ?? "png");
@@ -335,11 +335,11 @@ function saveToPublic(title, prepared) {
 }
 
 /**
- * 把用户填的头像字段整理成最终写入配置的值。
- * - 空值 / data URI / 以 / 开头的站内路径：原样返回
- * - 本地文件路径：裁方后拷进 public/friends/
- * - 远程 URL：下载后裁方，按需内嵌
- * - 其它（无效值）：留空并提示
+ * Prepare the avatar value to write to the configuration.
+ * - Return empty values, data URIs, and site-relative paths as supplied.
+ * - Process local files and save them in public/friends/ or embed them when requested.
+ * - Download and process remote images unless --no-download was given.
+ * - Report invalid values and leave the field empty.
  */
 async function prepareAvatar(rawInput, title) {
 	const value = (rawInput ?? "").trim();
@@ -358,7 +358,7 @@ async function prepareAvatar(rawInput, title) {
 		return value;
 	}
 
-	// ---- 本地文件 ----
+	// ---- Local file ----
 	const localPath = resolveLocalFile(value);
 	if (localPath) {
 		const original = fs.statSync(localPath).size;
@@ -376,7 +376,7 @@ async function prepareAvatar(rawInput, title) {
 		return saved.webPath;
 	}
 
-	// ---- 远程 URL ----
+	// ---- Remote URL ----
 	if (!/^https?:\/\//i.test(value)) {
 		console.log(
 			"  头像处理：既不是存在的本地文件，也不是 http(s) URL，已留空（卡片会显示首字母占位图）",
@@ -442,13 +442,13 @@ function renderEntry(entry) {
 		`\t\ttags: [${tags}],`,
 		`\t\tweight: ${entry.weight},`,
 		`\t\tenabled: ${entry.enabled === false ? "false" : "true"},`,
-		// 仅当显式配置了圆形时才写入，保持默认条目的简洁
+		// Only write the shape field when a circular avatar was explicitly selected.
 		...(entry.shape === "circle" ? ['\t\tshape: "circle",'] : []),
 		"\t},",
 	].join("\n");
 }
 
-/** 取出 friendsConfig 数组里第 index 个条目的文本区间与其字段 */
+/** Find the text bounds and fields of the entry at index in friendsConfig. */
 function entryBlockAt(text, index) {
 	const { bodyStart, bodyEnd } = arrayBounds(text);
 	const body = text.slice(bodyStart, bodyEnd);
@@ -475,17 +475,17 @@ function entryBlockAt(text, index) {
 				.filter(Boolean),
 			weight: Number.parseInt(raw.match(/weight:\s*(-?\d+)/)?.[1] ?? "10", 10),
 			enabled: !/enabled:\s*false/.test(raw),
-			// 头像边框形状：circle = 完全圆形，未配置则为方形圆角
+			// `circle` is fully round; the default is a rounded square.
 			shape: /shape:\s*"circle"/.test(raw) ? "circle" : "square",
 		},
 	};
 }
 
-/** 用新条目替换第 index 个条目，保留条目前后的空白结构 */
+/** Replace the entry at index while preserving its surrounding whitespace. */
 function replaceEntryAt(text, index, entry) {
 	const found = entryBlockAt(text, index);
 	if (!found) return null;
-	// 原块可能以换行开头（保留那个换行），以 "\t}," 结尾
+	// Keep the leading newline if the original block has one.
 	const prefix = found.raw.startsWith("\n") ? "\n" : "";
 	const replacement = prefix + renderEntry(entry).replace(/\n$/, "");
 	return text.slice(0, found.start) + replacement + text.slice(found.end);
@@ -506,7 +506,7 @@ function appendEntry(text, entry) {
 	return text.slice(0, bodyStart) + nextBody + text.slice(bodyEnd);
 }
 
-/** 删除第 index 个条目（0 起） */
+/** Delete the entry at the zero-based index. */
 function removeEntry(text, index) {
 	const { bodyStart, bodyEnd } = arrayBounds(text);
 	const body = text.slice(bodyStart, bodyEnd);
@@ -522,10 +522,10 @@ function removeEntry(text, index) {
 }
 
 // ---------------------------------------------------------------------------
-// 参数与交互
+// Arguments and prompts
 // ---------------------------------------------------------------------------
 
-// 第一个非 -- 开头的参数才是子命令（add / list / remove），其余都是选项
+// Treat the first argument not starting with -- as the subcommand; the rest are options.
 const rawArgs = process.argv.slice(2);
 const firstPositional = rawArgs.findIndex((a) => !a.startsWith("--"));
 const mode = firstPositional === -1 ? "add" : rawArgs[firstPositional];
@@ -548,13 +548,13 @@ const entries = parseEntries(
 	text.slice(arrayBounds(text).bodyStart, arrayBounds(text).bodyEnd),
 );
 
-// 是否进入交互式问答。各子命令的判定不同：
-//   add    —— 命令行给全 --title 与 --url 才算非交互（这两个是必填项）
-//   edit   —— 只要命令行带了任何「会改内容」的参数就直接改、不发问；
-//             只有 --index（或什么都不给）时进交互问答逐项确认
-//   remove —— 只认 --index / 交互输入序号
+// Prompting depends on the subcommand:
+//   add    — Skip prompts only when both --title and --url are supplied.
+//   edit   — Skip prompts when a field-changing option is supplied; --index alone
+//            selects an entry but still prompts for changes.
+//   remove — Use --index or prompt for an entry number.
 const interactiveFlag = flags.has("interactive");
-// 这些是流程控制参数，出现它们不代表用户想改字段
+// These options control command flow without requesting field changes.
 const NON_CONTENT_FLAGS = new Set(["index", "interactive", "dry-run"]);
 const hasEditArgs = [...flags.keys()].some((k) => !NON_CONTENT_FLAGS.has(k));
 const nonInteractive =
@@ -576,7 +576,7 @@ const ask = async (question, { required = false, fallback = "" } = {}) => {
 	}
 };
 
-/** 优先取命令行参数；非交互模式下直接用默认值，不再发问 */
+/** Prefer command-line values and fall back to defaults without prompting in noninteractive mode. */
 const askOrFlag = async (flagName, question, options = {}) => {
 	if (flags.has(flagName)) return flags.get(flagName);
 	if (nonInteractive) return options.fallback ?? "";
@@ -630,7 +630,7 @@ if (mode === "remove") {
 	process.exit(0);
 }
 
-// ---- 编辑 ----
+// ---- Edit ----
 if (mode === "edit") {
 	if (entries.length === 0) {
 		console.log("当前没有任何友链，请先用 `pnpm friend` 添加。");
@@ -662,7 +662,7 @@ if (mode === "edit") {
 	const before = found.entry;
 	console.log(`\n编辑「${before.title}」（直接回车 = 保持原值）\n`);
 
-	// 交互模式下以当前值作为默认值；非交互模式只改命令行显式给出的字段
+	// Default to the current value; in noninteractive mode change only explicitly supplied fields.
 	const editField = async (flagName, question, current) => {
 		if (flags.has(flagName)) return flags.get(flagName);
 		if (nonInteractive) return current;
@@ -692,7 +692,7 @@ if (mode === "edit") {
 			10,
 		),
 		enabled: before.enabled,
-		// 形状默认保持原值，之后按 --shape / --shape= 或交互确认覆盖
+		// Keep the current shape unless an option or interactive answer overrides it.
 		shape: before.shape,
 	};
 
@@ -707,8 +707,8 @@ if (mode === "edit") {
 		process.exit(1);
 	}
 
-	// 头像：给了 --img 就重新处理（本地文件/远程 URL 都会裁方自托管）；
-	// --remove-image 清空；否则保持原值
+	// Process a new avatar when --img is supplied; clear it explicitly with --remove-image.
+	// In noninteractive mode, keep the current avatar if neither option is given.
 	if (flags.has("remove-image")) {
 		next.imgurl = "";
 		console.log("  头像处理：已按要求清空（卡片显示首字母占位图）");
@@ -730,7 +730,7 @@ if (mode === "edit") {
 		}
 	}
 
-	// enabled 开关
+	// Enable or disable the entry.
 	if (flags.has("disable")) next.enabled = false;
 	else if (flags.has("enable")) next.enabled = true;
 	else if (!nonInteractive) {
@@ -743,7 +743,7 @@ if (mode === "edit") {
 		if (/^y(es)?$/i.test(answer)) next.enabled = true;
 	}
 
-	// 头像边框形状：--shape=circle / --shape=square 显式指定；否则交互确认
+	// Use an explicit avatar shape option or ask in interactive mode.
 	if (flags.has("shape")) {
 		const v = String(flags.get("shape")).toLowerCase();
 		if (!["circle", "square"].includes(v)) {
@@ -766,7 +766,7 @@ if (mode === "edit") {
 		if (/^s(quare)?$/i.test(answer)) next.shape = "square";
 	}
 
-	// 改了标题且头像在 public/friends/<旧名> 下时，顺带把文件改名，避免文件名与站点名脱节
+	// Rename a self-hosted avatar with the site title so its filename stays in sync.
 	if (next.title !== before.title && before.imgurl.startsWith("/friends/")) {
 		const oldPath = path.join("public", before.imgurl);
 		if (fs.existsSync(oldPath)) {
@@ -822,7 +822,7 @@ if (mode === "edit") {
 	process.exit(0);
 }
 
-// ---- 添加 ----
+// ---- Add ----
 if (!nonInteractive)
 	console.log("添加友链（直接回车表示留空 / 使用默认值，Ctrl+C 取消）\n");
 
@@ -859,7 +859,7 @@ if (!Number.isInteger(weight)) {
 	process.exit(1);
 }
 
-// 头像边框形状：--shape=circle|square 显式指定，--circle / --square 作为简写
+// Accept --shape=circle|square or the shorthand --circle / --square.
 const shapeFlag = flags.has("shape")
 	? String(flags.get("shape")).toLowerCase()
 	: flags.has("circle")

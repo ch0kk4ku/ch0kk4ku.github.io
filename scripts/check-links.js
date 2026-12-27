@@ -1,13 +1,13 @@
 /**
- * 内链校验：检查所有文章里的 [[内链]] 是否指向真实存在的文章。
+ * Check that [[wiki links]] in posts point to existing posts.
  *
- * 用法：
- *   pnpm links              校验（有死链时退出码 1）
- *   pnpm links --no-strict  只报告，不因死链失败
- *   pnpm links --orphans    额外列出没有任何入链的"孤岛文章"
+ * Usage:
+ *   pnpm links              Check links and exit with status 1 if any are broken
+ *   pnpm links --no-strict  Report broken links without failing
+ *   pnpm links --orphans    Also list posts with no inbound links
  *
- * 为什么需要：主题的 remark-wiki-link 在找不到目标时**静默降级为纯文本**，
- * 写错 slug（少个连字符之类）不会报错，正文里只会少一个链接。
+ * The theme's remark-wiki-link plugin silently renders unresolved links as plain text.
+ * A typo in a slug, such as a missing hyphen, makes the link disappear without an error.
  */
 import {
 	buildPostsIndex,
@@ -31,7 +31,7 @@ console.log(`共 ${index.posts.length} 篇文章\n`);
 const IMAGE_EXT = /\.(png|jpe?g|webp|avif|gif|svg|bmp)$/i;
 const wikiRe = /(!?)\[\[([^[\]\n]+)\]\]/g;
 
-/** 编辑距离，用于"你可能想写 X"的智能建议 */
+/** Compute edit distance for suggested link targets. */
 function editDistance(a, b) {
 	const m = a.length;
 	const n = b.length;
@@ -52,7 +52,7 @@ function editDistance(a, b) {
 	return prev[n];
 }
 
-/** 在所有 slug 里找最接近的一个（阈值按长度放宽） */
+/** Find the closest slug, allowing more edits for longer targets. */
 function closestSlug(posts, target) {
 	const t = normalizeKey(target);
 	let best = null;
@@ -71,10 +71,10 @@ function closestSlug(posts, target) {
 
 let totalLinks = 0;
 let broken = 0;
-const inbound = new Map(); // slugLower -> 入链次数
+const inbound = new Map(); // Lowercase slug -> inbound link count
 for (const p of index.posts) inbound.set(p.slug.toLowerCase(), 0);
 
-/** 逐行扫描，记录行号；跳过代码块内部 */
+/** Scan by line number and skip fenced code blocks. */
 for (const post of index.posts) {
 	const lines = post.text.split(/\r?\n/);
 	const problems = [];
@@ -93,7 +93,7 @@ for (const post of index.posts) {
 			const [raw, , inner] = m;
 			const { target } = parseWikiTarget(inner);
 			if (!target) continue;
-			// 图片嵌入不是内链
+			// Image embeds are not links to posts.
 			if (IMAGE_EXT.test(target)) continue;
 
 			totalLinks += 1;
@@ -119,7 +119,7 @@ for (const post of index.posts) {
 		);
 		for (const p of problems) {
 			console.log(`      第 ${p.line} 行  ${p.raw}`);
-			// 给出最可能的建议：先精确/归一化匹配，再用编辑距离找近似
+			// Prefer an exact normalized match before suggesting a nearby slug by edit distance.
 			const nk = normalizeKey(p.target);
 			const exact = index.posts.find(
 				(x) => normalizeKey(x.slug) === nk || normalizeKey(x.title) === nk,

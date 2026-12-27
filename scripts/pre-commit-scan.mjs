@@ -1,16 +1,16 @@
 /**
- * 提交前隐私扫描：拦截"不该进公开仓库"的内容。
+ * Scan staged files for material that should not enter a public repository.
  *
- * 由 .githooks/pre-commit 调用，检查本次**暂存**的文件里有没有：
- *   - 私钥 / 云厂商密钥 / GitHub Token / Bearer Token
- *   - 疑似 password / api_key / secret 赋值
- *   - 中国手机号、身份证号
- *   - 内网或本机 IP、本机绝对路径
+ * Called by .githooks/pre-commit to look for:
+ *   - Private keys, cloud access keys, GitHub tokens, and bearer tokens
+ *   - Potentially hard-coded passwords, API keys, and secrets
+ *   - Chinese mobile phone numbers and national ID numbers
+ *   - Private IP addresses and local absolute paths
  *
- * 命中即阻止提交，并给出所在文件与行号。
- * 确认无误时可以 `git commit --no-verify` 绕过。
+ * Matches block the commit and are reported with the file and line number.
+ * For a confirmed false positive, `git commit --no-verify` skips the hook.
  *
- * 设计说明：宁可有少量误报（提示后你能一眼判断），也不要漏掉真泄露。
+ * The scan favors catching real leaks over avoiding every false positive.
  */
 import { execFileSync } from "node:child_process";
 import fs from "node:fs";
@@ -87,7 +87,7 @@ const RULES = [
 	},
 ];
 
-/** 取暂存区文件列表；环境变量 PRE_COMMIT_FILES 可覆盖（便于测试） */
+/** List staged files; set PRE_COMMIT_FILES to override the list in tests. */
 function stagedFiles() {
 	if (process.env.PRE_COMMIT_FILES) {
 		return process.env.PRE_COMMIT_FILES.split(/[;,]/)
@@ -127,7 +127,7 @@ for (const rel of files) {
 	const lines = text.split(/\r?\n/);
 	for (const rule of RULES) {
 		lines.forEach((line, index) => {
-			if (line.length > 4000) return; // 压缩/长行跳过，避免误报与卡顿
+			if (line.length > 4000) return; // Skip long or minified lines to reduce false positives and slowdowns.
 			const m = line.match(rule.re);
 			if (!m) return;
 			findings.push({

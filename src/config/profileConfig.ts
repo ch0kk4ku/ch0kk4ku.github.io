@@ -11,7 +11,7 @@ export const profileConfig: ProfileConfig = {
 	// 名字
 	name: "Ch0kk4ku",
 
-	// 个人签名（显示在侧边栏个人资料卡片里）
+	// Bio shown on the sidebar profile card.
 	bio: "有趣有盼，无灾无难。",
 
 	// 链接配置

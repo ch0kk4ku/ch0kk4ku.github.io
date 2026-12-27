@@ -13,8 +13,8 @@ const pages = resolvePageToggles({
 	// 友链页面开关
 	friends: true,
 	// 留言板页面开关，需要配置评论系统
-	// 关闭：本站未启用评论系统，留言板没有实际用途
-	// 注：关闭后「社交」下拉里只剩友链，导航会自动把友链提升为一级菜单
+	// Off: comments are not enabled on this site, so a guestbook is not useful
+	// Note: with the guestbook off, the "Social" dropdown has only Friends left, so the navbar promotes Friends to top level
 	guestbook: false,
 
 	// ── 我的 (My) ──────────────────────────────────
@@ -24,10 +24,10 @@ const pages = resolvePageToggles({
 	// 项目展示页开关
 	projects: false,
 	// 相册页面开关
-	// 关闭：模板自带的是示例相册，需要换成自己的照片再开启
+	// Off: the template's gallery contains sample photos; replace them with your own before enabling
 	gallery: false,
 	// 书签导航页面开关
-	// 关闭：个人博客用不到书签导航功能
+	// Off: bookmarks navigation is not needed for a personal blog
 	booknav: false,
 	// 哔哩哔哩追番页面开关
 	bilibili: false,
@@ -41,23 +41,23 @@ const pages = resolvePageToggles({
 	// ── 关于 (About) ──────────────────────────────────
 
 	// 打赏页面开关
-	// 关闭：模板自带的是主题作者的收款码图片，避免误收款
+	// Off: the template ships the theme author's donation QR codes; avoid accidental donations
 	sponsor: false,
 });
 
 export const siteConfig: SiteConfig = {
 	// 站点标题
-	// 用于浏览器标签页标题、RSS/Atom、SEO，同时也是导航栏左上角显示的标题
+	// Site title used for browser tabs, RSS/Atom, SEO, and the upper-left navbar label.
 	title: "Ch0kk4ku's Blog",
 
 	// 站点副标题
-	// 留空：标签页标题只显示「Ch0kk4ku's Blog」，不再拼出「标题 - 副标题」
-	// 注：首页横幅上那句「许多念念不忘…」在 backgroundWallpaper.ts 的 homeText.subtitle，
-	//     与这里无关，改横幅文案请改那边
+	// Empty: the tab title is just "Ch0kk4ku's Blog" with no " - subtitle" suffix
+	// Note: the homepage banner tagline ("Many ...") lives in backgroundWallpaper.ts homeText.subtitle;
+	// it is unrelated to this field - edit the banner text there
 	subtitle: "",
 
 	// 站点 URL
-	// 用户站（仓库名 = ch0kk4ku.github.io）发布在根路径，因此不带子目录
+	// User site (repo name = ch0kk4ku.github.io) is served at the site root, so no sub-path
 	site_url: "https://ch0kk4ku.github.io",
 
 	// 站点描述
@@ -71,7 +71,7 @@ export const siteConfig: SiteConfig = {
 	// 主题色
 	themeColor: {
 		// 主题色的默认色相，范围从 0 到 360。例如：红色：0，青色：200，蓝绿色：250，粉色：345
-		// 228：取自主页 hero 壁纸（dm1.jpg）天空部分的色相（OKLCH 实测 ≈ 228°）
+		// 228: sampled from the sky area of the homepage hero wallpaper (dm1.jpg) (OKLCH measured ~228 deg)
 		hue: 228,
 		// 默认模式："light" 亮色，"dark" 暗色，"system" 跟随系统
 		defaultMode: "system",
@@ -92,11 +92,11 @@ export const siteConfig: SiteConfig = {
 
 	// Favicon 配置
 	// 如果启用了OpenGraph图片功能，数组中需要包含png格式的favicon图标
-	// 当前使用头像作为标签页图标（由 src/assets/images/avatar.avif 生成）
-	// 另外 public/favicon.ico 也已生成，供浏览器默认请求 /favicon.ico 时使用
+	// Using the avatar as the tab icon (generated from src/assets/images/avatar.avif)
+	// public/favicon.ico is also generated for the browser's default /favicon.ico request
 	favicon: [
 		{
-			// 放在第一位：主题会取「第一个 png」作为 apple-touch-icon（iOS 主屏图标）
+			// First entry: the theme uses the first PNG as the apple-touch-icon (iOS home screen icon)
 			src: "/favicon/avatar-192.png",
 			sizes: "192x192",
 		},
@@ -147,7 +147,7 @@ export const siteConfig: SiteConfig = {
 	},
 
 	// 站点开始日期，用于统计运行天数
-	// 改成你自己的建站日期；填未来日期会导致运行天数为 0
+	// Set this to your site's launch date. A future date makes the site age read as zero days.
 	siteStartDate: "2026-10-15",
 
 	// 站点时区（IANA 时区字符串），用于格式化bangumi、rss里的构建日期时间等等..
@@ -242,29 +242,29 @@ export const siteConfig: SiteConfig = {
 	post: {
 		// 提醒框（Admonitions）配置，修改后需要重启开发服务器才能生效
 		// 主题：'github' | 'obsidian' | 'vitepress' | 'docusaurus'，每个主题风格和语法不同，可根据喜好选择
-		// 当前使用 'obsidian'：完整支持 Obsidian 原生的 > [!type] 语法，
-		// 包含 27 种类型与别名（note/tip/warning/danger/quote… 以及 tldr/done/error 等），
-		// 并支持折叠（> [!note]- 与 > [!note]+）以及 callout 嵌套。
+		// The 'obsidian' theme supports native Obsidian > [!type] syntax with 27 types and aliases,
+		// including note, tip, warning, danger, quote, tldr, done, and error.
+		// It also supports collapsible (> [!note]- and > [!note]+) and nested callouts.
 		rehypeCallouts: {
 			theme: "obsidian",
 			// 是否启用兼容 Python-Markdown 风格的 admonition 语法（!!!和???语法）
-			// 保持关闭：Obsidian 本身没有 !!! 语法，开启后反而会偏离「原汁原味」的 Obsidian 写法
+			// Keep disabled: Obsidian has no !!! syntax, so enabling it would move away from native Obsidian writing
 			enablePythonMarkdownAdmonitions: false,
 		},
 		// 文章页底部的"上次编辑时间"卡片开关
 		showLastModified: true,
 		// 文章过期阈值（天数），超过此天数才显示"上次编辑"卡片
 		outdatedThreshold: 30,
-		// 是否显示文章页的分享按钮（已按需求关闭）
+		// Whether to show the article-page share button (disabled on request)
 		share: false,
 		// 是否显示上一篇/下一篇文章导航
 		postNavigation: true,
-		// 是否显示相关文章推荐（已按需求关闭）
+		// Whether to show related post recommendations (disabled on request)
 		relatedPosts: false,
-		// 是否显示随机文章推荐（已按需求关闭）
+		// Whether to show random post recommendations (disabled on request)
 		randomPosts: false,
 		// OpenGraph图片功能，注意开启后要渲染很长时间，不建议本地调试的时候开启
-		// 已按本地开发体验关闭；需要社交平台分享大图时再改回 true
+		// Disabled for local development experience; set back to true when social share images are needed
 		generateOgImages: false,
 		// 沉浸阅读配置：电脑端文章详情页右下角按钮，进入后只留文章卡片+左侧目录
 		immersiveReading: {

@@ -21,24 +21,24 @@ export const friendsPageConfig: FriendsPageConfig = {
 };
 
 // 友链配置
-// 当前为空：页面仍然可用（只显示本站信息卡片），但不会展示任何友链卡片。
+// If the list is empty, the page still shows this site's info card, but no friend cards.
 //
-// 添加友链 = 往下面的数组里追加一项，保存后重新构建即可。字段含义：
+// To add a friend link, append an entry to the array, save, and rebuild. Example fields:
 //
 //	{
-//		title: "朋友的站点名",                       // 卡片标题
-//		imgurl: "https://朋友的站点/avatar.png",     // 头像/Logo，必须是完整 URL 或以 / 开头的路径
-//		desc: "一句话介绍",                          // 卡片描述
-//		siteurl: "https://朋友的站点",               // 点击卡片跳转的地址
-//		tags: ["Blog"],                              // 分类标签，数组，可写多个
-//		weight: 10,                                  // 权重，数字越大排序越靠前
-//		enabled: true,                               // 设为 false 可隐藏但保留配置
+//		title: "Friend's site",                      // Card title
+//		imgurl: "https://example.com/avatar.png",    // Avatar or logo: a full URL or a path starting with /
+//		desc: "A one-line description",             // Card description
+//		siteurl: "https://example.com",              // Where the card links
+//		tags: ["Blog"],                              // One or more category tags
+//		weight: 10,                                  // Higher values sort first
+//		enabled: true,                               // Set to false to hide the entry without removing it
 //	},
 //
-// 多条友链就写多个对象，用逗号分隔，例如：
+// Add multiple links as comma-separated objects, for example:
 //
-//	{ title: "A 的博客", imgurl: "https://a.com/avatar.png", desc: "A", siteurl: "https://a.com", tags: ["Blog"], weight: 10, enabled: true },
-//	{ title: "B 的博客", imgurl: "https://b.com/avatar.png", desc: "B", siteurl: "https://b.com", tags: ["Blog"], weight: 8, enabled: true },
+//	{ title: "A's Blog", imgurl: "https://a.com/avatar.png", desc: "A", siteurl: "https://a.com", tags: ["Blog"], weight: 10, enabled: true },
+//	{ title: "B's Blog", imgurl: "https://b.com/avatar.png", desc: "B", siteurl: "https://b.com", tags: ["Blog"], weight: 8, enabled: true },
 export const friendsConfig: FriendLink[] = [
 	{
 		title: "Ch0kk4ku's CNBlog",

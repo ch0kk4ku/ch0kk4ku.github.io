@@ -3,7 +3,7 @@ updates:
   - package-ecosystem: "npm"
     directory: "/"
     schedule:
-      # 个人博客站点，不需要每天收依赖 PR；改成每月一次
+      # Open dependency updates monthly to reduce PR noise.
       interval: "monthly"
     open-pull-requests-limit: 3
     groups:

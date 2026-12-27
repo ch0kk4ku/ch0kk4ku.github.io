@@ -4,7 +4,7 @@ export const backgroundWallpaper: BackgroundWallpaperConfig = {
 	// 壁纸模式："banner" 横幅壁纸，"fullscreen" 全屏壁纸，"overlay" 覆盖透明，"none" 纯色背景无壁纸
 	mode: "banner",
 	// 是否启用背景视频播放，配置后将在导航栏显示视频播放按钮
-	// 关闭：不再加载背景视频，导航栏的「播放背景视频」按钮也会一起消失
+	// When disabled, the site does not load the background video or show its navbar button.
 	playerEnable: false,
 	/**
 	 * 背景图片配置
@@ -47,12 +47,12 @@ export const backgroundWallpaper: BackgroundWallpaperConfig = {
 		mobile: [
 			"assets/images/DesktopWallpaper/dm1.jpg",
 		],
-		// 背景视频播放地址（playerEnable 为 false 时不会使用）
+		// Background video URL. Ignored when playerEnable is false.
 		// 支持单个视频路径（字符串）或多个视频循环（数组，参考上面壁纸配置）
 		// 支持远程视频URL，本地视频请放在 public/assets/videos/ 目录下
-		// 主题自带的示例指向第三方视频床（bed.twoleaf.cn），已移除以免产生外部依赖；
-		// 想重新启用时，把自己的视频放到 public/assets/videos/ 并改为：
-		//   playerUrl: "/assets/videos/你的视频.mp4",
+		// The theme's sample used a third-party video host (bed.twoleaf.cn) and was removed to avoid that dependency.
+		// To re-enable playback, put your own video in public/assets/videos/ and set:
+		//   playerUrl: "/assets/videos/your-video.mp4",
 		playerUrl: "",
 	},
 	// 横幅壁纸和全屏壁纸共享配置
@@ -69,7 +69,7 @@ export const backgroundWallpaper: BackgroundWallpaperConfig = {
 			title: "Enjoy your life!",
 			// 主页横幅主标题字体大小
 			titleSize: "4.5rem",
-			// 主页横幅副标题（数组可写多条，配合下面的 typewriter 循环播放）
+			// Homepage banner subtitles. The typewriter effect below cycles through multiple entries.
 			subtitle: ["许多念念不忘，只是一瞬；许多一瞬，却是念念不忘。"],
 			// 主页横幅副标题字体大小
 			subtitleSize: "1.5rem",

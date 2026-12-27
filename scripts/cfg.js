@@ -1,20 +1,20 @@
 /**
- * 配置导航：告诉你在哪改什么，并帮你直接打开对应文件。
+ * Configuration navigator: find where to make a change and open the relevant file.
  *
- * 用法（用 pnpm cfg，名字与 pnpm 内置命令无冲突）：
- *   pnpm cfg                     按用途列出所有可改配置（不打开文件）
- *   pnpm cfg 公告                 打开「公告」相关文件（关键词匹配）
- *   pnpm cfg 站点 友链            可一次给多个关键词
- *   pnpm cfg all                 打开全部可编辑配置（含内容文件）
- *   pnpm cfg content             打开日常内容：文章目录 + 关于我 + 留言板 + 友链页
- *   pnpm cfg folder              直接打开整个 src/config 目录
- *   pnpm cfg check               自查所有映射的文件/目录是否存在（改名后用它排查）
- *   pnpm cfg 公告 --editor=notepad   指定编辑器（默认自动探测 code → notepad）
+ * Usage (`pnpm cfg` avoids a collision with pnpm's built-in commands):
+ *   pnpm cfg                         List editable targets by category without opening them
+ *   pnpm cfg announcement            Open files matching the announcement keyword
+ *   pnpm cfg site friends            Search for multiple keywords at once
+ *   pnpm cfg all                     Open all editable targets, including content
+ *   pnpm cfg content                 Open the posts folder, About page, guestbook, and friends page
+ *   pnpm cfg folder                  Open the src/config directory
+ *   pnpm cfg check                   Check mapped paths, for example after renaming a file
+ *   pnpm cfg announcement --editor=notepad   Choose an editor (auto-detected by default)
  *
- * 两种写法等价：pnpm cfg all 与 pnpm cfg --all
- * 直接跑脚本也行：node scripts/cfg.js 公告
+ * `pnpm cfg all` and `pnpm cfg --all` are equivalent.
+ * You can also run the script directly: `node scripts/cfg.js announcement`.
  *
- * 说明：只做「打开文件」，不改任何内容。
+ * This script opens files without changing them.
  */
 import { spawnSync } from "node:child_process";
 import fs from "node:fs";
@@ -23,11 +23,11 @@ import path from "node:path";
 const REPO_ROOT = process.cwd();
 
 /**
- * 配置清单：每一项对应一个可编辑目标。
- * group 用于聚合展示；hot 标记日常高频；disabled 提示当前是否启用。
+ * Each entry points to an editable target. `group` controls display grouping,
+ * `hot` marks frequently edited entries, and `disabled` explains why a feature is off.
  */
 const TARGETS = [
-	// ── 站点与外观 ────────────────────────────────────────────────
+	// ── Site and appearance ───────────────────────────────────────
 	{
 		key: "site",
 		group: "站点与外观",
@@ -71,7 +71,7 @@ const TARGETS = [
 		desc: "正文字体/标题字体/代码字体，本地或在线字体",
 	},
 
-	// ── 日常内容 ────────────────────────────────────────────────
+	// ── Everyday content ─────────────────────────────────────────
 	{
 		key: "announcement",
 		group: "日常内容",
@@ -134,7 +134,7 @@ const TARGETS = [
 		disabled: "项目页当前为关闭状态（siteConfig.pages.projects=false）",
 	},
 
-	// ── 功能开关 ────────────────────────────────────────────────
+	// ── Feature settings ─────────────────────────────────────────
 	{
 		key: "comment",
 		group: "功能开关",
@@ -239,7 +239,7 @@ const TARGETS = [
 ];
 
 // ---------------------------------------------------------------------------
-// 编辑器探测
+// Editor detection
 // ---------------------------------------------------------------------------
 
 const EDITOR_CANDIDATES = [
@@ -255,10 +255,10 @@ function which(cmd) {
 	return r.status === 0 ? r.stdout.split(/\r?\n/)[0].trim() : null;
 }
 
-/** 用系统 PATH 上的编辑器打开给定路径 */
+/** Open the given paths with an editor on the system PATH. */
 function openWith(editor, paths) {
 	const args = paths.map((p) => path.resolve(REPO_ROOT, p));
-	// Windows 上 .cmd 需要用 shell 启动；同时避免 output 捕获（本机受限环境下无法捕获子进程输出）
+	// Windows needs a shell to launch .cmd files; the restricted local environment cannot capture child output.
 	const isWinScript = process.platform === "win32";
 	const r = isWinScript
 		? spawnSync(`${editor} ${args.map((a) => `"${a}"`).join(" ")}`, {
@@ -270,7 +270,7 @@ function openWith(editor, paths) {
 }
 
 // ---------------------------------------------------------------------------
-// 参数
+// Arguments
 // ---------------------------------------------------------------------------
 
 const argv = process.argv.slice(2);
@@ -285,17 +285,17 @@ for (const a of argv) {
 	}
 }
 
-// all / folder / content 既可以写成 --all，也可以直接写成子命令词（pnpm cfg all）
+// Use mode names as flags or subcommands, e.g. `pnpm cfg --all` or `pnpm cfg all`.
 const MODE_WORDS = ["all", "folder", "content", "check"];
 const showAll = flags.has("all") || keywords.includes("all");
 const showFolder = flags.has("folder") || keywords.includes("folder");
 const showContent = flags.has("content") || keywords.includes("content");
 const showCheck = flags.has("check") || keywords.includes("check");
 const explicitEditor = flags.get("editor");
-// 模式词不参与关键词匹配
+// Exclude mode names from keyword matching.
 const searchKeywords = keywords.filter((k) => !MODE_WORDS.includes(k));
 
-// --check：自查所有映射的文件/目录是否真的存在（改名或移动后用它排查）
+// --check: verify each mapped path after files or directories are renamed or moved.
 if (showCheck) {
 	let bad = 0;
 	for (const t of TARGETS) {
@@ -325,7 +325,7 @@ if (showCheck) {
 }
 
 const pad = (s, n) => {
-	// 中文按 2 格宽度估算，保证表格对齐
+	// Count Chinese and full-width characters as two columns to align the table.
 	const width = [...String(s)].reduce(
 		(w, ch) => w + (/[\u4e00-\u9fff\uff00-\uffef]/.test(ch) ? 2 : 1),
 		0,
@@ -350,9 +350,9 @@ function printTable(list) {
 }
 
 function match(keywords) {
-	// 分层匹配，避免「站点」这类词把整组描述都命中：
-	//   第 1 层：key / label / 文件名 —— 精确优先
-	//   第 2 层：描述文字 —— 只有第 1 层完全没命中时才用
+	// Match in two passes so broad keywords do not match an entire group:
+	//   1. Prefer matches on the key, label, or path.
+	//   2. Search descriptions and groups only if the first pass found nothing.
 	const layer1 = (t, k) =>
 		[t.key, t.label, t.file, t.dir]
 			.filter(Boolean)
@@ -375,12 +375,12 @@ function match(keywords) {
 		}
 		for (const t of TARGETS.filter((x) => layer2(x, k))) hits.add(t);
 	}
-	// 保持清单原有顺序
+	// Preserve the original target order.
 	return TARGETS.filter((t) => hits.has(t));
 }
 
 // ---------------------------------------------------------------------------
-// 主流程
+// Main flow
 // ---------------------------------------------------------------------------
 
 if (showFolder) {
@@ -411,7 +411,7 @@ if (showContent) {
 }
 
 if (searchKeywords.length === 0 && !showAll && !showFolder && !showContent) {
-	// 只列清单
+	// List targets without opening them.
 	console.log("可编辑的配置与内容（★ = 日常高频）\n");
 	console.log("  用法：pnpm cfg <关键词>        例如 pnpm cfg 公告");
 	console.log("        pnpm cfg 站点 友链       可一次给多个关键词");
@@ -440,14 +440,14 @@ if (selected.length === 0) {
 	process.exit(1);
 }
 
-// 目标路径（文件不存在时给出提示，并尝试找同名文件，避免改名后映射失效时无从下手）
+// Resolve target paths and suggest nearby files when a mapping no longer exists.
 const paths = [];
 for (const t of selected) {
 	const p = t.file ?? t.dir;
 	const abs = path.resolve(REPO_ROOT, p);
 	if (!fs.existsSync(abs)) {
 		console.warn(`⚠ 不存在，已跳过：${p}`);
-		// 同目录下有没有同名的其它文件？（例如 .md 被改名成 .mdx）
+		// Look for a similar name in the same directory, e.g. .md renamed to .mdx.
 		const dir = path.dirname(abs);
 		const stem = path.basename(abs, path.extname(abs));
 		const candidates = fs.existsSync(dir)

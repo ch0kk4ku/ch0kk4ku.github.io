@@ -105,7 +105,7 @@ const posterAvatarUrl = getDirectImageUrl(profileConfig.avatar);
 const posterAvatarSelector = profileConfig.avatar
 	? ".profile-avatar-image img"
 	: null;
-// 分享海报里的链接与二维码必须指向正式站点；dev 下 Astro.url 是 localhost
+// Use the production URL for poster links and QR codes even in local development.
 const sharePostUrl = new URL(
 	getPostUrlBySlug(entry.id),
 	siteConfig.site_url,
@@ -201,7 +201,7 @@ const jsonLd = {
 	],
 };
 
-// 相关文章开关关闭时不再计算，避免白白跑一遍相似度
+// Skip similarity scoring when related posts are disabled.
 const relatedPosts = siteConfig.post.relatedPosts
 	? await getRelatedPosts(entry, 5)
 	: [];

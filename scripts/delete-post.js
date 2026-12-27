@@ -1,16 +1,16 @@
 /**
- * 删除文章：连同该文章专用的图片目录一起清理。
+ * Delete a post and its dedicated image directory.
  *
- * 用法：
- *   pnpm delete-post <slug 或 .md 文件路径>
- *   pnpm delete-post <slug> --yes            跳过确认
- *   pnpm delete-post <slug> --keep-images    只删文章，保留图片
- *   pnpm delete-post <slug> --dry-run        只显示将删除什么，不实际删除
+ * Usage:
+ *   pnpm delete-post <slug or .md file path>
+ *   pnpm delete-post <slug> --yes            Skip confirmation
+ *   pnpm delete-post <slug> --keep-images    Delete the post but keep its images
+ *   pnpm delete-post <slug> --dry-run        Show what would be deleted without deleting it
  *
- * 安全措施：
- *   - 删除前打印文章标题、文件大小、图片数量与总体积
- *   - 默认需要输入 y 确认（--yes 可跳过）
- *   - 只删 posts 目录下的单个 .md 与该 slug 的图片目录，不动其它文件
+ * Safeguards:
+ *   - Print the title, post size, image count, and total image size before deletion.
+ *   - Require a `y` confirmation by default unless `--yes` is passed.
+ *   - Delete only one post under the posts directory and its images; leave other files alone.
  */
 import { spawnSync } from "node:child_process";
 import fs from "node:fs";
@@ -34,7 +34,7 @@ if (!target) {
 	process.exit(1);
 }
 
-// 解析目标文件：允许传 slug（tsctf-2026-writeup）或完整/相对 md 路径
+// Accept a slug (e.g. tsctf-2026-writeup) or an absolute or relative Markdown path.
 let postPath;
 if (/\.mdx?$/i.test(target)) {
 	postPath = path.resolve(target);
@@ -51,7 +51,7 @@ if (!fs.existsSync(postPath)) {
 	process.exit(1);
 }
 
-// 必须位于 posts 目录内，避免误删其它文件
+// Require the target to be under the posts directory to avoid deleting unrelated files.
 const rel = path.relative(POSTS_DIR, postPath);
 if (rel.startsWith("..") || path.isAbsolute(rel)) {
 	console.error(`拒绝删除 posts 目录之外的文件：${postPath}`);
@@ -95,7 +95,7 @@ if (flags.has("dry-run")) {
 	process.exit(0);
 }
 
-// 确认
+// Confirm deletion.
 if (!flags.has("yes")) {
 	const rl = readline.createInterface({
 		input: process.stdin,
@@ -119,7 +119,7 @@ if (!flags.has("keep-images") && fs.existsSync(imageDir)) {
 	console.log(`✔ 已删除图片目录 ${path.relative(process.cwd(), imageDir)}`);
 }
 
-// 重新生成 LQIP（失败了不影响删除结果，只提示）
+// Regenerate LQIPs; report a failure without undoing the deletion.
 const npxCmd = process.platform === "win32" ? "npx.cmd" : "npx";
 const lqip = spawnSync(npxCmd, ["tsx", "scripts/generate-lqips.ts"], {
 	stdio: "ignore",

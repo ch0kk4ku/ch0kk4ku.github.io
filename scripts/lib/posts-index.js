@@ -1,17 +1,17 @@
 /**
- * 文章索引：给「内链校验」与「导入时的内链映射」共用。
+ * Shared post index for link validation and link mapping during import.
  *
- * 关键：主题的 remark-wiki-link 插件按 **文件路径 / frontmatter.slug** 解析内链，
- * 不按标题解析。所以这里同时建两份索引：
- *   - bySlug：内链合法目标（文件名或 frontmatter.slug）
- *   - byTitle：仅用于"帮用户把标题映射成 slug"，直接写标题在内链里是不生效的
+ * The theme's remark-wiki-link plugin resolves links by file path or frontmatter.slug,
+ * not by title. Keep two indexes:
+ *   - bySlug: valid link targets (file paths or declared slugs).
+ *   - byTitle: maps titles to slugs; titles cannot be used directly as link targets.
  */
 import fs from "node:fs";
 import path from "node:path";
 
 const POSTS_DIR = path.resolve("src/content/posts");
 
-/** 归一化：去括号前缀、小写、去掉标点与空白，便于宽松比对 */
+/** Strip bracketed prefixes, lowercase, and remove punctuation and spaces for loose matching. */
 export function normalizeKey(value) {
 	return String(value)
 		.replace(/^[（(【[]\s*[^）)】\]]{1,12}\s*[）)】\]]\s*/, "")
@@ -25,7 +25,7 @@ function readFrontmatterField(text, key) {
 	return m[1].trim().replace(/^["']|["']$/g, "");
 }
 
-/** 构建索引 */
+/** Build the post indexes. */
 export function buildPostsIndex() {
 	if (!fs.existsSync(POSTS_DIR))
 		return { posts: [], bySlug: new Map(), byTitle: new Map() };
@@ -54,7 +54,7 @@ export function buildPostsIndex() {
 	const byTitle = new Map();
 	for (const p of posts) {
 		bySlug.set(p.slug.toLowerCase(), p);
-		// 文件名（不含目录）也允许直接命中，贴近 Obsidian 的"按名字找"
+		// Match the basename alone as well, like Obsidian's name lookup.
 		const base = p.slug.split("/").pop() ?? p.slug;
 		bySlug.set(base.toLowerCase(), p);
 		if (p.title) {
@@ -68,7 +68,7 @@ export function buildPostsIndex() {
 	return { posts, bySlug, byTitle };
 }
 
-/** 解析 [[目标|别名#小节]] 内部字符串 */
+/** Parse the contents of [[target#heading|alias]]. */
 export function parseWikiTarget(inner) {
 	const [targetWithAnchor, ...rest] = inner.split("|");
 	const alias = rest.join("|").trim();
@@ -80,7 +80,7 @@ export function parseWikiTarget(inner) {
 	};
 }
 
-/** 找一个内链目标对应的文章：先按 slug，再按标题归一化宽松匹配 */
+/** Resolve a link target using an explicit mapping, a slug, or a normalized title. */
 export function resolveTarget(index, target, explicitMap) {
 	if (explicitMap?.has(target.toLowerCase())) {
 		return {
@@ -102,14 +102,14 @@ export function resolveTarget(index, target, explicitMap) {
 }
 
 /**
- * 按「正文内容」找已有文章，用于识别"笔记改名/换标题了，但其实是同一篇"。
+ * Match existing posts by body content to recognize renamed notes.
  *
- * 为什么不能只靠标题：Obsidian 里标题就是文件名，一旦改名，新标题和旧文章标题
- * 完全不同，标题匹配必然失败。而正文几乎没变，所以用内容比对。
+ * In Obsidian, note titles come from filenames. Renaming a file can make title
+ * matching fail even when its body is mostly unchanged.
  *
- * 算法：把正文切成"有效行"集合（去空行、去图片行、去 frontmatter、归一化），
- * 用 交集 / 较短一方 的行数 作为重合率（containment），对增删内容更宽容。
- * 实测：同一篇 100%，其它文章均 <5%，区分度足够。
+ * Compare sets of normalized body lines, excluding blank lines, image lines, and frontmatter.
+ * Divide the number of shared lines by the size of the smaller set to tolerate additions and deletions.
+ * In testing, the same post scored 100% and other posts scored below 5%.
  */
 export function bodyLinesOf(text) {
 	const body = String(text ?? "").replace(/^---[\s\S]*?\n---\r?\n?/, "");
@@ -117,7 +117,7 @@ export function bodyLinesOf(text) {
 	for (const raw of body.split(/\r?\n/)) {
 		const line = raw.trim().toLowerCase();
 		if (line.length < 6) continue;
-		// 图片行会被改写（![[a.png]] → ![](/assets/.../01-a.png)），不参与比对
+		// Ignore image lines because import rewrites them, e.g. ![[a.png]] → ![](/assets/.../01-a.png).
 		if (/^!\[/.test(line)) continue;
 		set.add(line);
 	}
@@ -129,7 +129,7 @@ export function findPostByContent(index, text, options = {}) {
 	const minLines = options.minLines ?? 8;
 
 	const mine = bodyLinesOf(text);
-	if (mine.size < minLines) return null; // 太短，内容比对不可靠
+	if (mine.size < minLines) return null; // Too few lines for a reliable comparison.
 
 	let best = null;
 	let bestScore = 0;
@@ -149,25 +149,25 @@ export function findPostByContent(index, text, options = {}) {
 }
 
 /**
- * 按「文章标题」找已有文章，用于识别"笔记改名了但其实是同一篇"。
+ * Find an existing post by title to recognize a renamed note.
  *
- * 场景：Obsidian 里笔记的标题就是文件名，改标题等于改文件名，重新导入时
- * 由文件名派生的 slug 会变，脚本会误以为这是新文章。这里用标题找回来。
+ * Renaming an Obsidian note changes its filename and the derived slug.
+ * A matching post title can still identify the original post on reimport.
  *
- * 只在结果唯一时才返回；同名多篇（歧义）返回 null，避免猜错。
+ * Return a post only when the match is unique; return null rather than guessing.
  */
 export function findPostByTitle(index, title) {
 	const wanted = String(title ?? "").trim();
 	if (!wanted) return null;
 
-	// 1) 标题完全相同（忽略大小写）
+	// 1) Exact title match, ignoring case.
 	const exact = index.posts.filter(
 		(p) => p.title && p.title.toLowerCase() === wanted.toLowerCase(),
 	);
 	if (exact.length === 1) return exact[0];
 	if (exact.length > 1) return null;
 
-	// 2) 归一化后相同（忽略空格、标点、全半角括号等）
+	// 2) Match after normalization, ignoring spaces, punctuation, and bracket variants.
 	const nk = normalizeKey(wanted);
 	if (!nk) return null;
 	const fuzzy = index.posts.filter((p) => {

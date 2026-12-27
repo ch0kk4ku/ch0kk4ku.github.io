@@ -1,16 +1,15 @@
 /**
- * 打开使用手册：用系统默认的 Markdown 查看器打开 docs 下的文档。
+ * Open a guide from docs/ with the system's default Markdown viewer.
  *
- * 用法：
- *   pnpm manual                 打开主手册（docs/博客管理指南.md）
- *   pnpm manual 速查             按关键词挑文档打开（配置修改速查）
- *   pnpm manual --list          列出手册清单
- *   pnpm manual --print         只打印路径，不打开（方便复制/测试）
- *   pnpm manual --file=docs/xxx.md   指定文件
+ * Usage:
+ *   pnpm manual                     Open the main guide (docs/博客管理指南.md)
+ *   pnpm manual 速查                 Find the configuration quick reference by keyword
+ *   pnpm manual --list              List available guides
+ *   pnpm manual --print             Print the path without opening it
+ *   pnpm manual --file=docs/xxx.md   Open a specific file
  *
- * 注意：命令名不能叫 help —— 那是 pnpm 的内置命令，会截走你的脚本
- * （和当初 `pnpm config` 被内置命令吃掉是同一类问题）。
- * 想用 help 这个名字的话，用 `pnpm run help`。
+ * The names `help` and `config` are built into pnpm and take precedence over scripts.
+ * To run a script named `help`, use `pnpm run help`.
  */
 import { spawn } from "node:child_process";
 import fs from "node:fs";
@@ -60,7 +59,7 @@ function printList() {
 	console.log("\n用法：pnpm manual [关键词]   例如 pnpm manual 速查");
 }
 
-/** 用系统默认程序打开（Windows: cmd /c start，macOS: open，Linux: xdg-open） */
+/** Open with the system default app (Windows: cmd /c start, macOS: open, Linux: xdg-open). */
 function openWithDefault(file) {
 	const abs = path.resolve(file);
 	const platform = process.platform;
@@ -68,7 +67,7 @@ function openWithDefault(file) {
 		let child;
 		try {
 			if (platform === "win32") {
-				// start 的第一个参数是窗口标题，必须给空串，否则会把路径当标题
+				// Pass an empty window title so `start` does not interpret the path as a title.
 				child = spawn("cmd.exe", ["/c", "start", "", abs], {
 					detached: true,
 					stdio: "ignore",
@@ -84,14 +83,14 @@ function openWithDefault(file) {
 			return;
 		}
 		child.on("error", (err) => resolve({ ok: false, error: err.message }));
-		// start 会立刻返回，短暂等待以捕获明显的启动失败
+		// The launcher returns immediately; wait briefly to catch startup errors.
 		child.unref();
 		setTimeout(() => resolve({ ok: true }), 400);
 	});
 }
 
 // ---------------------------------------------------------------------------
-// 选文件
+// Select a guide
 // ---------------------------------------------------------------------------
 
 if (listOnly) {

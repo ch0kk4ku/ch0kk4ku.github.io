@@ -21,7 +21,7 @@ export async function GET(context: APIContext): Promise<Response> {
 	}));
 	return rss({
 		title: siteConfig.title,
-		// 副标题留空时回退到站点描述，避免出现 "No description"
+		// Use the site description when the subtitle is empty.
 		description:
 			siteConfig.subtitle || siteConfig.description || "No description",
 		site: context.site ?? "https://firefly.cuteleaf.cn",

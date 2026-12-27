@@ -1,24 +1,24 @@
 /**
- * 图片处理：压缩 + 去元数据（EXIF），用于往博客里加图。
+ * Compress blog images and remove EXIF metadata where possible.
  *
- * 用法：
- *   pnpm img <文件或目录>... [选项]
+ * Usage:
+ *   pnpm img <file or directory>... [options]
  *
- * 选项：
- *   --slug=<文章slug>    输出到 public/assets/images/posts/<slug>/
- *                        （不指定则输出到 public/assets/images/uploads/）
- *   --out=<目录>         自定义输出目录（相对仓库根）
- *   --type=shot|photo    压缩策略：shot（截图，尽量无损）/ photo（照片，有损）
- *                        默认按扩展名猜：png→shot，jpg/jpeg→photo
- *   --max-width=1600     宽度上限
- *   --max-kb=300         单张体积上限
- *   --keep-names         保留原文件名（默认加 01- 序号）
- *   --dry-run            只打印，不写文件
+ * Options:
+ *   --slug=<post-slug>   Output to public/assets/images/posts/<slug>/
+ *                        (defaults to public/assets/images/uploads/)
+ *   --out=<directory>   Custom output directory relative to the repository root
+ *   --type=shot|photo    Prefer lossless compression for screenshots, lossy for photos
+ *                        By default, infer the mode from the extension: png → shot, jpg/jpeg → photo
+ *   --max-width=1600     Maximum width
+ *   --max-kb=300         Target size limit per image
+ *   --keep-names         Keep original names instead of adding a numbered prefix such as 01-
+ *   --dry-run            Print results without writing files
  *
- * 说明：
- *   - 所有输出都会**剥掉 EXIF**（GPS、设备型号、拍摄时间），避免泄露行踪
- *   - 截图默认「无损 WebP / PNG 调色板 / PNG 常规 / 原图」取最小
- *   - 照片默认有损 WebP，超体积逐档降质量
+ * Notes:
+ *   - Re-encoding strips EXIF metadata such as GPS location, device model, and capture time.
+ *   - For screenshots, compare lossless WebP, indexed PNG, regular PNG, and the original.
+ *   - For photos, use lossy WebP and lower the quality if the output exceeds the size limit.
  */
 import fs from "node:fs";
 import path from "node:path";
@@ -29,7 +29,7 @@ const argv = process.argv.slice(2);
 const flags = new Map();
 const inputs = [];
 
-/** 布尔开关不消费下一个参数（否则 `--dry-run "图.png"` 会把路径吃掉） */
+/** Boolean flags do not consume the next argument, e.g. `--dry-run "image.png"`. */
 const BOOLEAN_FLAGS = new Set(["dry-run", "keep-names"]);
 
 for (let i = 0; i < argv.length; i += 1) {
@@ -86,7 +86,7 @@ const IMAGE_EXT = new Set([
 	".bmp",
 ]);
 
-/** 展开输入：目录递归取图片，保持稳定排序 */
+/** Expand directory inputs into a sorted list of images. */
 function expand(list) {
 	const out = [];
 	for (const item of list) {
@@ -111,7 +111,7 @@ function expand(list) {
 	return out;
 }
 
-/** 按策略压缩；返回值带 mode 说明与是否剥了元数据 */
+/** Compress using the selected mode and report whether metadata was stripped. */
 async function compress(file, type) {
 	const buf = fs.readFileSync(file);
 	const meta = await sharp(buf).metadata();
@@ -120,7 +120,7 @@ async function compress(file, type) {
 	const ext = path.extname(file).slice(1).toLowerCase();
 	const hasExif = Boolean(meta.exif);
 
-	// GIF/SVG 等不重编码（会丢动画/矢量）
+	// Keep GIFs and other multipage images unchanged to preserve animation.
 	if (ext === "gif" || (meta.pages ?? 1) > 1) {
 		return {
 			buffer: buf,
@@ -136,7 +136,7 @@ async function compress(file, type) {
 	}
 
 	const scaleTo = (width) => {
-		let p = sharp(buf).rotate(); // rotate() 会应用 EXIF 方向，随后元数据不会写回
+		let p = sharp(buf).rotate(); // Apply EXIF orientation without writing the metadata back.
 		if (srcW > width) p = p.resize({ width });
 		return p;
 	};
@@ -218,7 +218,7 @@ async function compress(file, type) {
 }
 
 // ---------------------------------------------------------------------------
-// 主流程
+// Main flow
 // ---------------------------------------------------------------------------
 
 const files = expand(inputs);

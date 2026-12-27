@@ -1,17 +1,17 @@
 /**
- * 抓取「关于我」歌手卡片长廊所需的素材：歌手信息 + 别名 + 热门歌曲 + 压缩头像。
+ * Fetch artist details, aliases, popular songs, and compressed portraits for the About page gallery.
  *
- * 用法：
- *   pnpm artists              抓取全部歌手（已存在的图片会跳过下载）
- *   pnpm artists --force      强制重新下载图片
- *   pnpm artists --dry-run    只打印，不写任何文件
+ * Usage:
+ *   pnpm artists              Fetch all artists, skipping existing images
+ *   pnpm artists --force      Download images again
+ *   pnpm artists --dry-run    Print results without writing files
  *
- * 设计要点：
- *  1. 只用一次性脚本，绝不在构建流程里调用外部接口
- *     （网易云接口实测有频率限制，连续请求会返回 406 操作频繁）
- *  2. **保留手工编辑**：重新抓取时，artists.json 里已存在的 picks（推荐歌曲）
- *     不会被接口数据覆盖；只有接口取回的数据用于填充缺失/新增字段
- *  3. 图片统一裁成方形并压成 webp，落盘到 public/artists/
+ * Design notes:
+ *  1. Run this on demand, never during the build. The NetEase Cloud Music API
+ *     can return code 406 when requests arrive too quickly.
+ *  2. Preserve manually edited `picks` (song recommendations) in artists.json.
+ *     Use fetched data to fill missing or new fields without overwriting those picks.
+ *  3. Crop portraits to squares and save them as WebP files in public/artists/.
  */
 import fs from "node:fs";
 import path from "node:path";
@@ -24,8 +24,8 @@ const argv = process.argv.slice(2);
 const FORCE = argv.includes("--force");
 const DRY = argv.includes("--dry-run");
 
-/** 要抓取的歌手：key 为固定标识（文件名/数据键），query 为搜索关键词 */
-// 只抓正文里提到的这 5 位（鎖那、鹿乃 已从正文移除，不再生成卡片）
+/** Artists to fetch: `key` is a stable identifier for files and data; `query` is the search term. */
+// Only fetch the five artists mentioned on the page. Sana and Kano no longer appear there.
 const ARTISTS = [
 	{ key: "xu-song", query: "许嵩" },
 	{ key: "zhang-yu-sheng", query: "张雨生" },
@@ -34,7 +34,7 @@ const ARTISTS = [
 	{ key: "dazbee", query: "Dazbee" },
 ];
 
-const PHOTO_SIZE = 480; // 卡片显示约 153px，2x/3x 屏 480 足够
+const PHOTO_SIZE = 480; // Cards display at about 153 px; 480 px covers 2x and 3x screens.
 const PICKS_PER_ARTIST = 4;
 const TIMEOUT = 25000;
 const UA =
@@ -42,7 +42,7 @@ const UA =
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
-/** 带限流退避的 GET：遇到 406「操作频繁」自动等待重试 */
+/** GET with backoff: wait and retry when the API returns rate-limit code 406. */
 async function getJson(url, { retries = 5, baseDelay = 15000 } = {}) {
 	for (let attempt = 1; attempt <= retries; attempt++) {
 		try {
@@ -55,7 +55,7 @@ async function getJson(url, { retries = 5, baseDelay = 15000 } = {}) {
 			try {
 				json = JSON.parse(text);
 			} catch {}
-			// 限流
+			// Rate limited.
 			if (json?.code === 406) {
 				const wait = baseDelay * attempt;
 				console.log(
@@ -79,19 +79,19 @@ async function getJson(url, { retries = 5, baseDelay = 15000 } = {}) {
 	return null;
 }
 
-/** 搜索歌手，返回第一个匹配的歌手对象 */
+/** Return the first artist matching the search query. */
 async function searchArtist(query) {
 	const url = `https://music.163.com/api/search/get/web?csrf_token=&s=${encodeURIComponent(query)}&type=100&offset=0&total=true&limit=5`;
 	const json = await getJson(url);
 	return (json?.result?.artists ?? [])[0] ?? null;
 }
 
-/** 取该歌手的热门歌曲（按热度排序的前 N 首） */
+/** Fetch the artist's top songs by popularity. */
 async function topSongs(artistId, limit = PICKS_PER_ARTIST) {
 	const url = `https://music.163.com/api/artist/top/song?id=${artistId}&limit=${limit}`;
 	const json = await getJson(url, { retries: 3 });
 	const songs = json?.songs ?? [];
-	// 按 popularity 降序（接口偶尔不排序）
+	// Sort by descending popularity because the API sometimes returns unsorted results.
 	const sorted = [...songs].sort(
 		(a, b) => (b.pop ?? b.popularity ?? 0) - (a.pop ?? a.popularity ?? 0),
 	);
@@ -104,7 +104,7 @@ async function topSongs(artistId, limit = PICKS_PER_ARTIST) {
 	return names;
 }
 
-/** 下载头像并处理成方形 webp */
+/** Download the portrait and convert it to a square WebP image. */
 async function fetchPhoto(picUrl, key) {
 	const outFile = path.join(IMG_DIR, `${key}.webp`);
 	if (fs.existsSync(outFile) && !FORCE) {
@@ -122,7 +122,7 @@ async function fetchPhoto(picUrl, key) {
 	if (!r.ok) throw new Error(`HTTP ${r.status}`);
 	const buf = Buffer.from(await r.arrayBuffer());
 	const meta = await sharp(buf).metadata();
-	// 接口图片多为 1.2:1 横图，方形裁切 + 顶部对齐以保住人脸
+	// Most images are 1.2:1 landscape; align the square crop to the top to keep faces in frame.
 	const out = await sharp(buf)
 		.resize(PHOTO_SIZE, PHOTO_SIZE, { fit: "cover", position: "top" })
 		.webp({ quality: 82 })
@@ -140,12 +140,12 @@ async function fetchPhoto(picUrl, key) {
 }
 
 // ---------------------------------------------------------------------------
-// 主流程
+// Main flow
 // ---------------------------------------------------------------------------
 
 console.log("抓取歌手素材（接口有频率限制，每步之间会等待）\n");
 
-// 读入已有数据：用于保留手工编辑过的 picks
+// Load existing data to preserve manually edited picks.
 let existing = [];
 if (fs.existsSync(DATA_FILE)) {
 	try {
@@ -191,7 +191,7 @@ for (const { key, query } of ARTISTS) {
 	const picks = await topSongs(artist.id);
 	console.log(`  · 热门歌曲：${picks.join("、") || "（未取到）"}`);
 
-	// 手工编辑优先：已有 picks 且非空时保留
+	// Keep existing picks when the list is nonempty.
 	const keptPicks =
 		Array.isArray(before?.picks) && before.picks.length > 0
 			? before.picks
@@ -218,8 +218,8 @@ if (DRY) {
 	console.log(JSON.stringify(results, null, "\t"));
 } else {
 	fs.mkdirSync(path.dirname(DATA_FILE), { recursive: true });
-	// 用 tab 缩进 + 末尾换行：与 Biome 的格式化结果一致，
-	// 避免「重新抓取 → 又被 biome format 改动」的来回 diff
+	// Use tabs and a trailing newline to match Biome and avoid formatting churn
+	// after each fetch.
 	fs.writeFileSync(DATA_FILE, `${JSON.stringify(results, null, "\t")}\n`);
 	console.log(
 		`\n✔ 已写入 ${path.relative(process.cwd(), DATA_FILE)}（${results.length} 位歌手）`,

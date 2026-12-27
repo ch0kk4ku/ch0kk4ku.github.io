@@ -1,15 +1,15 @@
 /**
- * 文章清单：列出所有文章的元信息（标题、日期、分类、标签、封面、草稿等）。
+ * List post metadata such as titles, dates, categories, tags, cover images, and draft status.
  *
- * 用法：
- *   pnpm posts                  列出全部文章
- *   pnpm posts --tags           按标签汇总（看有哪些标签、各几篇）
- *   pnpm posts --categories     按分类汇总
- *   pnpm posts --drafts         只看草稿
- *   pnpm posts --open           在编辑器里打开所有文章文件
- *   pnpm posts <关键词>          过滤标题/标签/分类含该词的文章
+ * Usage:
+ *   pnpm posts                  List all posts
+ *   pnpm posts --tags           List tags with post counts
+ *   pnpm posts --categories     Summarize posts by category
+ *   pnpm posts --drafts         Show drafts only
+ *   pnpm posts --open           Open all post files in an editor
+ *   pnpm posts <keyword>        Filter by keyword in the title, tags, or category
  *
- * 只读，不修改任何文件。
+ * This script does not modify files.
  */
 import { spawnSync } from "node:child_process";
 import fs from "node:fs";
@@ -18,7 +18,7 @@ import path from "node:path";
 const POSTS_DIR = path.resolve("src/content/posts");
 
 // ---------------------------------------------------------------------------
-// frontmatter 解析（够用即可，不做完整 YAML）
+// Parse the frontmatter fields we need without a full YAML parser.
 // ---------------------------------------------------------------------------
 function parseFrontmatter(text) {
 	const m = text.match(/^---\r?\n([\s\S]*?)\r?\n---/);
@@ -38,7 +38,7 @@ function parseFrontmatter(text) {
 				.map((s) => s.trim().replace(/^["']|["']$/g, ""))
 				.filter(Boolean);
 		}
-		// 也支持 YAML 列表写法：
+		// Also support YAML block lists:
 		// tags:
 		//   - a
 		//   - b
@@ -74,7 +74,7 @@ function parseFrontmatter(text) {
 }
 
 // ---------------------------------------------------------------------------
-// 收集
+// Collect posts
 // ---------------------------------------------------------------------------
 const files = fs
 	.readdirSync(POSTS_DIR, { recursive: true })
@@ -88,11 +88,11 @@ const posts = files.map((rel) => {
 });
 
 // ---------------------------------------------------------------------------
-// 参数
+// Arguments
 // ---------------------------------------------------------------------------
 const argv = process.argv.slice(2);
 
-// 别名归一化：--cats / cats / 分类 都算 --categories，方便手写
+// Normalize flag aliases, such as --cats to --categories.
 const FLAG_ALIASES = {
 	cats: "categories",
 	cat: "categories",
@@ -127,7 +127,7 @@ const which = (cmd) =>
 	spawnSync("where", [cmd], { encoding: "utf8" }).status === 0;
 
 // ---------------------------------------------------------------------------
-// 输出模式
+// Output modes
 // ---------------------------------------------------------------------------
 if (flags.has("open")) {
 	const editor =

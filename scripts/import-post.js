@@ -1,42 +1,43 @@
 /**
- * 文章导入工具：把一个 Markdown 文件（Obsidian 笔记）转成博客文章。
+ * Import a Markdown file, such as an Obsidian note, as a blog post.
  *
- * 用法：
- *   pnpm import-post <文件路径> [选项]
+ * Usage:
+ *   pnpm import-post <file-path> [options]
  *
- * 选项：
- *   --slug=<slug>          指定 URL slug（默认由标题拼音生成）
- *   --title=<标题>         指定标题（默认取正文 h1，没有 h1 则用文件名）
- *   --date=YYYY-MM-DD      发布日期（默认取源 frontmatter，其次今天；--update 时沿用原值）
- *   --tags=a,b             标签，逗号分隔
- *   --category=CTF         分类
- *   --description=文本      简介（默认取正文前 140 字；--update 时沿用原值）
- *   --image=./cover.avif   封面
- *   --strip-prefix         用文件名做标题时去掉「（提交版）」这类括号前缀
- *                          （默认保留；slug 始终用去掉前缀的干净名字）
- *   --update               更新已存在的同 slug 文章，保留其 frontmatter 中未被指定的字段
- *   --dry-run              只预览将要写入的内容与所做的修正，不落盘
+ * Options:
+ *   --slug=<slug>          Override the URL slug (normally derived from the filename)
+ *   --title=<title>       Override the title (normally the first H1 or the filename)
+ *   --date=YYYY-MM-DD     Publication date (defaults to source frontmatter, then today; preserved on update)
+ *   --tags=a,b            Comma-separated tags
+ *   --category=CTF        Category
+ *   --description=<text>  Summary (defaults to an excerpt of up to 140 characters; preserved on update)
+ *   --image=./cover.avif  Cover image
+ *   --strip-prefix        Strip a bracketed prefix such as `(submission)` from filename-based titles
+ *                         (kept by default; derived slugs always omit the prefix)
+ *   --update              Update an existing post while keeping unspecified frontmatter fields
+ *   --dry-run             Preview output and changes without writing files
  *
- * 图片相关：
- *   --attachments=<目录>   附件目录（默认从笔记目录向上自动找 _Images/ 等）
- *   --max-width=1600       图片宽度上限
- *   --max-kb=300           单张体积上限
- *   --no-images            忽略图片，按纯文本导入
- *   --allow-missing        附件缺失也继续（默认报错中止）
- *   --keep-names           图片保留原文件名（不加序号、不改名）
+ * Images:
+ *   --attachments=<dir>  Attachment directory (defaults to searching upwards for _Images/ and similar directories)
+ *   --max-width=1600      Maximum image width
+ *   --max-kb=300          Target size limit per image
+ *   --no-images          Skip image processing
+ *   --allow-missing      Continue if attachments are missing instead of aborting
+ *   --keep-names         Keep original image filenames without adding a numeric prefix
  *
- * 内链相关：
- *   --keep-wikilinks       保留 [[笔记]] 原样（默认：能对上已有文章就转成 [[slug]]，对不上转纯文本）
- *   --link-map="A=slug,B=slug"  手动指定「笔记名 → 博客 slug」映射
+ * Wiki links:
+ *   --keep-wikilinks           Leave [[note]] links unchanged; otherwise map them to [[slug]] or plain text
+ *   --link-map="A=slug,B=slug"  Manually map note names to blog slugs
  *
- * 自动做的规范化：
- *   1. 去掉源文件的 Obsidian frontmatter，换成博客所需字段
- *   2. `>[!type]` 补齐空格为 `> [!type]`
- *   3. ` > ` 这类多余缩进的引用行改回 `> `
- *   4. 引用块内的空行一律保留（不改动 callout 与正文之间的空行）
- *   5. 代码块语言名归一化：payload→sql、console→bash、text/plain→plain
- *   6. `![[图]]` 找图 → 压缩 → 落到 public/assets/images/posts/<slug>/ → 改写引用
- *   7. `[[笔记]]` 内链转纯文本并打印清单
+ * Automatic normalization:
+ *   1. Replace the source Obsidian frontmatter with the blog's fields.
+ *   2. Add the missing space in `>[!type]` to get `> [!type]`.
+ *   3. Remove excess indentation before blockquote markers such as ` > `.
+ *   4. Preserve blank lines in blockquotes, including between callouts and their text.
+ *   5. Normalize code fence language aliases: payload → sql, console → bash, text/plain → plain.
+ *   6. Find and compress `![[image.png]]` embeds, save them under public/assets/images/posts/<slug>/,
+ *      and rewrite the references.
+ *   7. Report mapped links and links converted to plain text.
  */
 import fs from "node:fs";
 import path from "node:path";
@@ -55,7 +56,7 @@ const REPO_ROOT = path.resolve(
 	"..",
 );
 
-/** 从 siteConfig.ts 里取出站点时区（不引入 tsx，保证用 node 也能直接跑） */
+/** Read the site's timezone from siteConfig.ts without requiring tsx. */
 function readSiteTimezone() {
 	try {
 		const text = fs.readFileSync(
@@ -70,7 +71,7 @@ function readSiteTimezone() {
 }
 
 // ---------------------------------------------------------------------------
-// 参数
+// Arguments
 // ---------------------------------------------------------------------------
 
 const argv = process.argv.slice(2);
@@ -78,8 +79,8 @@ const flags = new Map();
 const positional = [];
 
 /**
- * 布尔开关：这些参数后面从不跟值，不能把下一个参数吞成自己的值。
- * 否则 `--update "路径"` 会把路径吃掉，导致「没给文件路径」。
+ * Boolean flags never consume the next argument.
+ * This keeps the path in `--update "path.md"` available as a positional argument.
  */
 const BOOLEAN_FLAGS = new Set([
 	"update",
@@ -104,7 +105,7 @@ for (let i = 0; i < argv.length; i += 1) {
 			flags.set(key, "");
 			continue;
 		}
-		// 需要取值的参数：下一个不是 -- 开头才当作值
+		// Value-taking options consume the next argument only if it does not start with --.
 		const next = argv[i + 1];
 		if (next !== undefined && !next.startsWith("--")) {
 			flags.set(key, next);
@@ -132,13 +133,13 @@ if (!fs.existsSync(sourcePath)) {
 }
 
 // ---------------------------------------------------------------------------
-// 读取与规范化
+// Read and normalize the source
 // ---------------------------------------------------------------------------
 
 const raw = fs.readFileSync(sourcePath, "utf8").replace(/^\uFEFF/, "");
 const modifications = [];
 
-/** 拆出 frontmatter（如果有） */
+/** Separate the frontmatter, if present, from the body. */
 function splitFrontmatter(text) {
 	const match = text.match(/^---\r?\n([\s\S]*?)\r?\n---\r?\n?/);
 	if (!match) return { front: "", body: text };
@@ -148,7 +149,7 @@ function splitFrontmatter(text) {
 const { front: sourceFront, body: sourceBody } = splitFrontmatter(raw);
 if (sourceFront) modifications.push("丢弃源文件的 Obsidian frontmatter");
 
-/** 找出正文里所有 fenced code 的行号区间，规范化时跳过它们 */
+/** Identify lines inside fenced code blocks so normalization can skip them. */
 function fencedLineIndexes(lines) {
 	const inside = new Array(lines.length).fill(false);
 	let open = false;
@@ -190,12 +191,12 @@ function normalizeBody(text) {
 		let line = lines[i];
 
 		if (!inFence[i]) {
-			// 2. 引用块标记后缺空格：">[!warning] ..." -> "> [!warning] ..."
+			// 2. Add a missing space after the blockquote marker: ">[!warning] ..." -> "> [!warning] ...".
 			if (/^\s{0,3}>\s*\[!/.test(line) && !/^>\s\[!/.test(line)) {
 				line = line.replace(/^(\s{0,3})>\s*(\[!)/, "$1> $2");
 				fixedCalloutSpace += 1;
 			}
-			// 3. 缩进过深的引用行：" > xxx" -> "> xxx"
+			// 3. Remove excess blockquote indentation: " > xxx" -> "> xxx".
 			else if (
 				/^\s+>\s?/.test(line) &&
 				!/^\s*>/.test(line.replace(/^\s+/, ">"))
@@ -214,7 +215,7 @@ function normalizeBody(text) {
 			}
 		}
 
-		// 5. 代码块语言别名
+		// 5. Normalize fenced code language aliases.
 		if (inFence[i]) {
 			const m = line.match(/^(\s*)(`{3,}|~{3,})([A-Za-z0-9_+./-]+)\s*$/);
 			if (m && LANG_ALIASES.has(m[3].toLowerCase())) {
@@ -226,8 +227,8 @@ function normalizeBody(text) {
 		out.push(line);
 	}
 
-	// 4. 引用块内的空行一律保留（不再自动删除 callout 标记后的空行，
-	//    那会改变你笔记里的原始排版）
+	// 4. Preserve blank lines inside blockquotes, including after callout markers,
+	//    to keep the layout of the source note.
 	const compacted = out;
 
 	if (fixedCalloutSpace > 0)
@@ -237,7 +238,7 @@ function normalizeBody(text) {
 	if (fixedLangs.size > 0)
 		modifications.push(`代码块语言归一化：${[...fixedLangs].join(", ")}`);
 
-	// 折叠空行后行号变了，重新计算「是否在代码块内」，供标题层级归位使用
+	// Identify fenced code lines in the normalized body before adjusting headings.
 	const finalFence = fencedLineIndexes(compacted);
 	const { lines: leveled, shifted } = normalizeHeadingLevels(
 		compacted,
@@ -252,8 +253,8 @@ function normalizeBody(text) {
 }
 
 /**
- * 标题层级归位：正文最浅的标题统一提到 h2（文章标题本身是 h1）。
- * 很多笔记从 ### 起手，直接导入会让目录层级看起来很奇怪。
+ * Promote top-level body headings to H2 when they start deeper (the post title is H1).
+ * Notes often start at H3, which would otherwise leave a gap in the table of contents.
  */
 function normalizeHeadingLevels(lines, inFence) {
 	let minLevel = Number.POSITIVE_INFINITY;
@@ -276,7 +277,7 @@ function normalizeHeadingLevels(lines, inFence) {
 }
 
 // ---------------------------------------------------------------------------
-// Obsidian 图片与内链处理
+// Obsidian images and wiki links
 // ---------------------------------------------------------------------------
 
 const IMAGE_EXTS = new Set([
@@ -291,7 +292,7 @@ const IMAGE_EXTS = new Set([
 ]);
 const POST_IMAGE_DIR = "public/assets/images/posts";
 
-/** 从笔记所在目录向上找附件目录（你的 vault 是根目录下的 _Images/） */
+/** Search upwards from the note for an attachment directory such as _Images/ at the vault root. */
 function findAttachmentsDir(notePath, override) {
 	if (override) return path.resolve(override);
 	const noteDir = path.dirname(path.resolve(notePath));
@@ -308,10 +309,10 @@ function findAttachmentsDir(notePath, override) {
 		if (parent === dir) break;
 		dir = parent;
 	}
-	return noteDir; // 兜底：笔记同目录
+	return noteDir; // Fall back to the note's own directory.
 }
 
-/** 截图压缩：无损 WebP 与调色板 PNG 取较小者；超标再缩宽 + 有损 */
+/** Prefer compact lossless output; fall back to narrower, lossy output if needed. */
 async function compressScreenshot(file, { maxWidth, maxKb }) {
 	const buf = fs.readFileSync(file);
 	const meta = await sharp(buf).metadata();
@@ -319,7 +320,7 @@ async function compressScreenshot(file, { maxWidth, maxKb }) {
 	const srcH = meta.height ?? 0;
 	const ext = path.extname(file).slice(1).toLowerCase();
 
-	// SVG 与动图不处理（重编码会破坏或丢掉动画）
+	// Preserve SVG and animated images to avoid losing vector data or animation.
 	if (ext === "svg" || (meta.pages ?? 1) > 1) {
 		return {
 			buffer: buf,
@@ -346,13 +347,13 @@ async function compressScreenshot(file, { maxWidth, maxKb }) {
 		const png = await scaleTo(width)
 			.png({ compressionLevel: 9, palette: true, quality: 90 })
 			.toBuffer();
-		// 第三个候选：原图（宽度本来就够小就原样保留）。
-		// 有些截图本身就是最优的 PNG，重新编码只会变大。
+		// Consider retaining the original when its width is already within the limit.
+		// Some PNG screenshots are already optimized and grow when re-encoded.
 		const candidates = [
 			{ buffer: webp, ext: "webp", mode: "无损 WebP" },
 			{ buffer: png, ext: "png", mode: "PNG 调色板" },
 		];
-		// 常规 PNG 压缩（不褪色）：部分截图比调色板更小
+		// Regular PNG preserves colors and can be smaller than indexed PNG for some screenshots.
 		if (ext === "png") {
 			const plainPng = await scaleTo(width)
 				.png({ compressionLevel: 9 })
@@ -363,7 +364,7 @@ async function compressScreenshot(file, { maxWidth, maxKb }) {
 			candidates.push({ buffer: buf, ext, mode: "保持原图（已足够紧凑）" });
 		}
 		candidates.sort((a, b) => a.buffer.length - b.buffer.length);
-		// 兜底：若所有候选都比原图大，就保留原图（缩放/重编码反而变大不划算）
+		// Keep the original if every re-encoded candidate is larger.
 		if (candidates[0].buffer.length > buf.length) {
 			return { buffer: buf, ext, mode: "保持原图（重编码反而更大）" };
 		}
@@ -376,7 +377,7 @@ async function compressScreenshot(file, { maxWidth, maxKb }) {
 
 	const limitBytes = maxKb * 1024;
 	if (picked.buffer.length > limitBytes) {
-		// 降级：缩到 1280 宽并逐档降质量
+		// Cap the width at 1280 px and lower the quality in steps.
 		const fallbackWidth = Math.min(width, 1280);
 		for (const quality of [92, 85, 78]) {
 			const out = await scaleTo(fallbackWidth)
@@ -407,9 +408,9 @@ const escapeAttr = (value) =>
 	String(value).replace(/&/g, "&amp;").replace(/"/g, "&quot;");
 
 /**
- * 处理正文里的图片嵌入：
- *   ![[a.png]] / ![[a.png|300]]  → 拷贝压缩后改写为站内路径
- *   ![](相对路径.png)            → 同上
+ * Compress and copy embedded images, then rewrite them to site-relative paths:
+ *   ![[a.png]] / ![[a.png|300]]  Obsidian image embeds
+ *   ![](relative-path.png)       Standard Markdown image embeds
  */
 async function processImages(body, ctx) {
 	const { slug, notePath, attachmentsDir, maxWidth, maxKb, dryRun } = ctx;
@@ -452,15 +453,15 @@ async function processImages(body, ctx) {
 
 	let out = body;
 
-	// 1) Obsidian 图片嵌入
+	// 1) Obsidian image embeds.
 	const embedRe = /!\[\[([^\]|\n]+?)(?:\|([^\]]*))?\]\]/g;
 	for (const match of [...body.matchAll(embedRe)]) {
 		const [raw, rawName, size] = match;
 		const name = rawName.trim();
 		const ext = path.extname(name).slice(1).toLowerCase();
-		if (!IMAGE_EXTS.has(ext)) continue; // 笔记嵌入交给内链处理
+		if (!IMAGE_EXTS.has(ext)) continue; // Let wiki link handling handle note embeds.
 		const webPath = await handle(name);
-		if (!webPath) continue; // 缺失：保留原文，稍后统一告警
+		if (!webPath) continue; // Leave missing embeds unchanged and report them later.
 		const alt = path.basename(name, path.extname(name));
 		const replacement = size?.trim()
 			? `<img src="${webPath}" width="${escapeAttr(size.trim())}" alt="${escapeAttr(alt)}">`
@@ -468,7 +469,7 @@ async function processImages(body, ctx) {
 		out = out.split(raw).join(replacement);
 	}
 
-	// 2) 标准 Markdown 本地图片
+	// 2) Local image embeds in standard Markdown.
 	const mdRe = /!\[([^\]]*)\]\((?!https?:|data:|\/)([^)]+)\)/g;
 	for (const match of [...out.matchAll(mdRe)]) {
 		const [raw, alt, rel] = match;
@@ -476,7 +477,7 @@ async function processImages(body, ctx) {
 		try {
 			decoded = decodeURIComponent(decoded);
 		} catch {
-			/* 保持原样 */
+			/* Keep the undecoded path. */
 		}
 		const abs = path.resolve(path.dirname(path.resolve(notePath)), decoded);
 		if (!fs.existsSync(abs)) {
@@ -494,20 +495,19 @@ async function processImages(body, ctx) {
 }
 
 /**
- * 处理 wiki 内链：
- *   - 能映射到已有文章（slug / 标题 / --link-map 指定）→ 改成真正生效的 [[slug]]
- *   - 映射不到 → 降级为普通文本（博客里没有目标，留着会渲染成怪东西）
+ * Rewrite wiki links to [[slug]] when the target matches an existing post by slug,
+ * title, or --link-map. Otherwise render the link as plain text.
  *
- * `[[某笔记]]`        → 命中则 `[[slug]]`，否则 `某笔记`
- * `[[某笔记|显示名]]`  → 命中则 `[[slug|显示名]]`，否则 `显示名`
- * `[[某笔记#小节]]`    → 命中则 `[[slug#小节]]`，否则 `某笔记 › 小节`
+ * `[[note]]`          → `[[slug]]` on a match, otherwise `note`
+ * `[[note|label]]`    → `[[slug|label]]` on a match, otherwise `label`
+ * `[[note#section]]`  → `[[slug#section]]` on a match, otherwise `note › section`
  */
 function stripWikiLinks(text, resolveToSlug) {
 	const stripped = [];
 	const mapped = [];
 	let inFence = false;
 
-	// 逐行处理并跟踪代码块状态：代码块内的 [[...]] 是示例，不能改
+	// Track fenced code blocks line by line and leave example links inside them unchanged.
 	const out = text
 		.split(/\r?\n/)
 		.map((line) => {
@@ -524,9 +524,9 @@ function stripWikiLinks(text, resolveToSlug) {
 				const [target, ...anchorParts] = targetWithAnchor.split("#");
 				const anchor = anchorParts.join("#").trim();
 				const ext = path.extname(target).slice(1).toLowerCase();
-				if (IMAGE_EXTS.has(ext)) return raw; // 图片留给图片流程
+				if (IMAGE_EXTS.has(ext)) return raw; // Image embeds are handled separately.
 
-				// 先尝试映射到已有文章
+				// Try mapping to an existing post first.
 				if (resolveToSlug) {
 					const slug = resolveToSlug(target.trim());
 					if (slug) {
@@ -549,7 +549,7 @@ function stripWikiLinks(text, resolveToSlug) {
 	return { text: out, stripped, mapped };
 }
 
-/** 解析 --link-map="Obsidian笔记名=博客slug,..." */
+/** Parse --link-map="Obsidian note name=blog-slug,...". */
 function parseLinkMap(raw) {
 	const map = new Map();
 	if (!raw) return map;
@@ -567,10 +567,10 @@ function parseLinkMap(raw) {
 let normalizedBody = normalizeBody(sourceBody).replace(/^\s*\n/, "");
 
 // ---------------------------------------------------------------------------
-// 推导元数据
+// Derive metadata
 // ---------------------------------------------------------------------------
 
-/** 这些是写 WP 时常见的「结构标题」，不适合当作文章标题或简介来源 */
+/** Common writeup headings that should not supply a post title or description. */
 const STRUCTURAL_HEADINGS = new Set([
 	"abstract",
 	"summary",
@@ -592,10 +592,10 @@ const STRUCTURAL_HEADINGS = new Set([
 ]);
 
 function firstHeading(text) {
-	// 只认 h1（`# 标题`）作为文章标题：
-	//   - h2 及更深通常是"章节/题目名"，拿它当标题会出现「标题变成某个小节」
-	//   - Obsidian 笔记经常整篇没有 h1（从 ## 起手），这时应回退到文件名
-	// 先剔除代码块，否则 Python 里的 `# -*- coding -*-` 会被当成 h1。
+	// Use only H1 (`# Title`) for a post title; deeper headings are usually section names.
+	// If an Obsidian note has no H1, use the filename instead.
+	// Remove fenced code first so comments such as Python's `# -*- coding -*-`
+	// are not mistaken for H1 headings.
 	const withoutCode = text
 		.replace(/```[\s\S]*?```/g, "")
 		.replace(/~~~[\s\S]*?~~~/g, "");
@@ -607,7 +607,7 @@ function firstHeading(text) {
 	return "";
 }
 
-/** 去掉文件名里「（提交版）」「(final)」这类方括号前缀装饰（仅在显式要求时使用） */
+/** Strip a leading bracketed label, such as `(submission)` or `(final)`, from a filename. */
 function stripBracketPrefix(name) {
 	return name.replace(/^[（(【[]\s*[^）)】\]]{1,12}\s*[）)】\]]\s*/, "").trim();
 }
@@ -634,7 +634,7 @@ function deriveDescription(text) {
 			line.startsWith(">")
 		)
 			continue;
-		// 跳过结构标题行（如单独的 "web" / "misc"）
+		// Skip structural headings such as a line containing only "web" or "misc".
 		if (STRUCTURAL_HEADINGS.has(line.toLowerCase())) continue;
 		const clean = stripMarkdown(line);
 		if (clean.length >= 12) return clean.slice(0, 140);
@@ -643,8 +643,8 @@ function deriveDescription(text) {
 }
 
 const baseName = path.basename(sourcePath).replace(/\.(md|mdx)$/i, "");
-// 标题默认沿用文件名原样（含「（提交版）」这类前缀），只有加 --strip-prefix 才去掉；
-// slug 始终用去掉前缀的干净名字，避免 URL 里出现 ti-jiao-ban 这种段。
+// Keep bracketed prefixes in filename-based titles unless --strip-prefix is set.
+// Derived slugs always omit the prefix so labels such as ti-jiao-ban stay out of URLs.
 const cleanName = stripBracketPrefix(baseName) || baseName;
 const titleSource = flags.has("strip-prefix") ? cleanName : baseName;
 const title = flags.get("title") || firstHeading(normalizedBody) || titleSource;
@@ -655,15 +655,14 @@ const postFileFor = (s) => path.join("src/content/posts", `${s}.md`);
 const postExists = (s) => fs.existsSync(path.resolve(postFileFor(s)));
 
 // ---------------------------------------------------------------------------
-// 改名识别：笔记改名后，slug 会变，但文章其实是同一篇
+// Rename detection: a new note filename can produce a new slug for the same post.
 //
-// Obsidian 里标题即文件名，改标题等于改文件名。如果不处理，重新导入会把它当成
-// 新文章，导致站上出现两篇内容相同的文章，旧网址也不会更新。
+// Obsidian derives note titles from filenames. Reimporting a renamed note without
+// checking for the original post could create a duplicate and leave the old URL stale.
 //
-// 认人顺序：
-//   1. 标题（能处理大小写/标点差异）
-//   2. 正文重合率（能处理"彻底换了标题"的真正改名，实测区分度 100% vs <5%）
-// 认出后**保持旧文件名**，只更新标题与正文，旧网址不失效。
+// Match by title first, allowing changes in case and punctuation. If that fails,
+// compare body content; in testing, a renamed copy scored 100% and other posts scored below 5%.
+// Keep the existing filename and URL, updating the title and body in place.
 // ---------------------------------------------------------------------------
 
 let renamed = null;
@@ -692,7 +691,7 @@ if (!flags.has("slug") && !postExists(slug)) {
 		}
 	}
 
-	if (renamed) slug = renamed.oldSlug; // 网址沿用旧的
+	if (renamed) slug = renamed.oldSlug; // Preserve the existing URL.
 }
 
 if (renamed && !updateMode) {
@@ -717,7 +716,7 @@ if (renamed && !updateMode) {
 }
 
 // ---------------------------------------------------------------------------
-// 图片与内链处理（放在推导简介之前，避免语法污染简介）
+// Process images and wiki links before deriving the description so raw markup stays out of it.
 // ---------------------------------------------------------------------------
 
 const attachmentsDir = findAttachmentsDir(
@@ -740,7 +739,7 @@ if (!flags.has("no-images")) {
 	normalizedBody = imageReport.body;
 }
 
-// 内链：能对上已有文章就转成真正的 [[slug]]，对不上才降级为纯文本
+// Rewrite links to existing posts as [[slug]]; fall back to plain text only when unmatched.
 const linkMap = parseLinkMap(flags.get("link-map"));
 const postsIndex = buildPostsIndex();
 const resolveToSlug = (target) => {
@@ -753,7 +752,7 @@ const wiki = flags.has("keep-wikilinks")
 	: stripWikiLinks(normalizedBody, resolveToSlug);
 normalizedBody = wiki.text;
 
-// --no-images 时图片嵌入会残留，单独提醒（博客里无法渲染 Obsidian 语法）
+// Warn separately about embeds left by --no-images, since the blog cannot render Obsidian image syntax.
 const leftoverEmbeds = [...normalizedBody.matchAll(/!\[\[[^\]\n]+\]\]/g)]
 	.map((m) => m[0])
 	.filter((raw) => {
@@ -771,7 +770,7 @@ const today = new Intl.DateTimeFormat("en-CA", {
 }).format(new Date());
 
 // ---------------------------------------------------------------------------
-// 更新模式：目标已存在时保留其 frontmatter，只刷新正文与被显式指定的字段
+// Update mode preserves existing frontmatter unless a field is explicitly changed.
 // ---------------------------------------------------------------------------
 
 const targetRel = path.join("src/content/posts", `${slug}.md`);
@@ -802,7 +801,7 @@ const existingTags = (() => {
 	return [];
 })();
 
-// 更新模式下，未显式指定的字段沿用原文章
+// In update mode, fall back to existing values when options are not supplied.
 const keep = updateMode && targetExists;
 const published =
 	flags.get("date") ||
@@ -831,7 +830,7 @@ const image = flags.get("image") || (keep ? existingField("image") : "") || "";
 const yamlString = (value) =>
 	`"${String(value).replace(/\\/g, "\\\\").replace(/"/g, '\\"')}"`;
 
-/** 在已有 frontmatter 文本上替换指定字段，其余字段（series/license/...）原样保留 */
+/** Replace selected frontmatter fields while retaining others such as series and license. */
 function patchFrontmatter(raw, updates) {
 	const lines = raw.split("\n");
 	const seen = new Set();
@@ -853,8 +852,8 @@ function patchFrontmatter(raw, updates) {
 
 let frontmatter;
 if (keep) {
-	// 更新：保留原 frontmatter 里的一切（含 draft / pinned / series / license 等），
-	// 只覆盖标题、日期、简介、封面、标签、分类这几项
+	// Update only the title, date, description, cover, tags, and category.
+	// Preserve other fields, including draft, pinned, series, and license.
 	const updates = {
 		title: yamlString(title),
 		published,
@@ -882,7 +881,7 @@ if (keep) {
 const finalContent = `${frontmatter}${normalizedBody.trimEnd()}\n`;
 
 // ---------------------------------------------------------------------------
-// 输出
+// Output
 // ---------------------------------------------------------------------------
 
 console.log(`源文件  : ${sourcePath}`);
@@ -904,7 +903,7 @@ if (modifications.length === 0) console.log("  （无需修改）");
 for (const m of modifications) console.log(`  - ${m}`);
 
 // ---------------------------------------------------------------------------
-// 图片与内链的处理报告
+// Image and wiki link report
 // ---------------------------------------------------------------------------
 
 if (!flags.has("no-images")) {
@@ -984,7 +983,7 @@ fs.mkdirSync(path.dirname(targetPath), { recursive: true });
 fs.writeFileSync(targetPath, finalContent);
 console.log(`\n已${updateMode && targetExists ? "更新" : "写入"} ${targetRel}`);
 
-// 更新模式下清理不再被引用的旧图片
+// Remove old images that are no longer referenced when updating a post.
 if (updateMode && targetExists && imageReport.report.length >= 0) {
 	const imageDir = path.resolve(POST_IMAGE_DIR, slug);
 	if (fs.existsSync(imageDir)) {

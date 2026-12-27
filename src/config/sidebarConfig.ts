@@ -39,8 +39,8 @@ export const sidebarLayoutConfig: SidebarLayoutConfig = {
 			type: "profile",
 			// 是否启用该组件
 			enable: true,
-			// 组件位置
-			position: "top",
+			// sticky: stays pinned while its sidebar column is in view (same behavior as the right-side calendar)
+			position: "sticky",
 			// 是否在文章详情页显示
 			showOnPostPage: true,
 		},
@@ -48,8 +48,8 @@ export const sidebarLayoutConfig: SidebarLayoutConfig = {
 			// 组件类型：公告组件
 			type: "announcement",
 			// 是否启用该组件
-			// 关闭：暂无公告要发（announcementConfig.ts 的配置保留，
-			// 以后想发公告把这里改回 true 并填好 content 即可）
+			// Disabled: there is no announcement to publish. Set this to true and fill in
+			// content in announcementConfig.ts when you have one.
 			enable: false,
 			// 组件位置
 			position: "top",
@@ -60,7 +60,7 @@ export const sidebarLayoutConfig: SidebarLayoutConfig = {
 			// 组件类型：音乐播放器
 			type: "music",
 			// 是否启用该组件
-			// 关闭：内置的是主题自带的示例曲目，需要换成自己的歌单再开启
+			// Disabled: use your own playlist instead of the theme's sample tracks before enabling.
 			enable: false,
 			// 组件位置
 			position: "top",
@@ -70,8 +70,8 @@ export const sidebarLayoutConfig: SidebarLayoutConfig = {
 		{
 			// 组件类型：分类组件
 			type: "categories",
-			// 是否启用该组件
-			enable: true,
+			// Disabled: categories already have an entry in the top nav (Articles → Categories)
+			enable: false,
 			// 组件位置
 			position: "sticky",
 			// 是否在文章详情页显示
@@ -85,8 +85,8 @@ export const sidebarLayoutConfig: SidebarLayoutConfig = {
 		{
 			// 组件类型：标签组件
 			type: "tags",
-			// 是否启用该组件
-			enable: true,
+			// Disabled: tags already have an entry in the top nav (Articles → Tags)
+			enable: false,
 			// 组件位置
 			position: "sticky",
 			// 是否在文章详情页显示
@@ -122,7 +122,7 @@ export const sidebarLayoutConfig: SidebarLayoutConfig = {
 			// 组件类型：站点统计组件
 			type: "stats",
 			// 是否启用该组件
-			// 关闭：文章数/分类数/标签数/总字数/运行天数/最后更新 对访客意义不大
+			// Disabled: post, category, tag, and word counts, site age, and last update are not useful to visitors.
 			enable: false,
 			// 组件位置
 			position: "top",
@@ -133,8 +133,8 @@ export const sidebarLayoutConfig: SidebarLayoutConfig = {
 			// 组件类型：站点信息组件
 			type: "siteInfo",
 			// 是否启用该组件
-			// 关闭：该组件会公开构建平台、Node/pnpm/Astro 版本、系统平台与架构、构建时间等
-			// 属于不必要的环境信息暴露
+			// Disabled to avoid exposing build details such as the build platform, Node/pnpm/Astro versions,
+			// operating system, architecture, and build time.
 			enable: false,
 			// 组件位置
 			position: "top",
@@ -252,7 +252,7 @@ export const sidebarLayoutConfig: SidebarLayoutConfig = {
 			// 组件类型：公告组件
 			type: "announcement",
 			// 是否启用该组件
-			// 关闭（与左侧栏保持一致）：配置保留在 announcementConfig.ts
+			// Disabled to match the left sidebar. The settings remain in announcementConfig.ts.
 			enable: false,
 			// 是否在文章详情页显示
 			showOnPostPage: true,
@@ -260,8 +260,8 @@ export const sidebarLayoutConfig: SidebarLayoutConfig = {
 		{
 			// 组件类型：分类组件
 			type: "categories",
-			// 是否启用该组件
-			enable: true,
+			// Disabled: duplicates the top nav entry (Articles → Categories)
+			enable: false,
 			// 是否在文章详情页显示
 			showOnPostPage: true,
 			// 组件专属配置
@@ -273,8 +273,8 @@ export const sidebarLayoutConfig: SidebarLayoutConfig = {
 		{
 			// 组件类型：标签组件
 			type: "tags",
-			// 是否启用该组件
-			enable: true,
+			// Disabled: duplicates the top nav entry (Articles → Tags)
+			enable: false,
 			// 是否在文章详情页显示
 			showOnPostPage: true,
 			// 组件专属配置
