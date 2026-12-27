@@ -1,4 +1,5 @@
 ---
+import "@/styles/reading-font.css";
 import "@/styles/markdown.css";
 import "@/styles/markdown-extend.styl";
 // Theme the horizontal scrollbars for display math and wide tables.
@@ -9,6 +10,12 @@ interface Props {
 }
 const className = Astro.props.class;
 ---
-<div data-pagefind-body class={`prose dark:prose-invert prose-base max-w-none! custom-md ${className}`}>
+<div data-pagefind-body class={`prose dark:prose-invert prose-base max-w-none! custom-md markdown-reading ${className}`}>
     <slot/>
 </div>
+
+<style>
+	.markdown-reading :global(:is(p, li, blockquote, td, th, dt, dd, figcaption):not(:where(pre *, code *, .katex *, .expressive-code *, .not-prose, .not-prose *))) {
+		font-family: var(--reading-font);
+	}
+</style>

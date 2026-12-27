@@ -1,0 +1,9 @@
+@import "lxgw-wenkai-screen-webfont/lxgwwenkaiscreen.css";
+
+:root {
+	--reading-font: "LXGW WenKai Screen", var(--font-sans, system-ui), sans-serif;
+}
+
+.reading-text {
+	font-family: var(--reading-font);
+}

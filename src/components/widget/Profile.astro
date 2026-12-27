@@ -4,6 +4,7 @@ import ImageWrapper from "@/components/common/ImageWrapper.astro";
 import { profileConfig } from "@/config/profileConfig";
 import { encodeMailto, MAILTO_ONCLICK_SCRIPT } from "@/utils/email-utils";
 import { url } from "@/utils/url-utils";
+import "@/styles/reading-font.css";
 
 interface Props {
 	class?: string;
@@ -54,7 +55,7 @@ const resolveLink = (link: string): string =>
       class="h-1 w-5 bg-(--primary) mx-auto rounded-full mb-2 transition"
     >
     </div>
-    <div class="text-center text-neutral-400 mb-2.5 transition">
+    <div class="text-center text-neutral-400 mb-2.5 transition reading-text">
       {profileConfig.bio}
     </div>
         <div class="flex flex-wrap gap-2 justify-center mb-1">

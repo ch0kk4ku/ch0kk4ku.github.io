@@ -8,6 +8,7 @@ import PostStats from "@/components/layout/PostStats.astro";
 import { siteConfig } from "@/config";
 import { getApiUrlList, processCoverImageSync } from "@/utils/image-utils";
 import { getFileDirFromPath, getTagUrl } from "@/utils/url-utils";
+import "@/styles/reading-font.css";
 
 interface Props {
 	class?: string;
@@ -165,7 +166,7 @@ const minutes = remarkPluginFrontmatter.minutes;
     <!-- description -->
     <div
       class:list={[
-        "transition text-75 md:pr-4 description grow",
+        "transition text-75 md:pr-4 description grow reading-text",
         { "description-clamped": shouldClampDescription },
       ]}
       title={descriptionText}
