@@ -1383,9 +1383,11 @@ print(r.json())
 {'target': 'http://flagd:8080/flag', 'ok': True, 'status': 200, 'body': '{"flag": "SYC{61c56d74-6aed-4758-8cf9-572032aaed7d}"}', 'error': ''}
 ```
 
-### (unsolved) pickle_40k
+### pickle_40k
 
-> 这题使用 agent 做出来了，但是由于学习较浅，还未很好地完成复盘，且对 pickle 的理解仍然不够，所以难以独立复现一次解题过程来写下 wp ，或许后面会单独出一篇博客（？
+> 这题赛中使用 agent 做出来了，但是由于学习较浅，还未很好地完成复盘，且对 pickle 的理解仍然不够，所以难以独立复现一次解题过程来写下 wp 。等到复盘完了会出一篇博客的。
+
+该题 wp 见 [[pickle-fan-xu-lie-hua-lou-dong]] 。
 
 ## Misc
 
