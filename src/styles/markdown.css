@@ -25,7 +25,12 @@
   h4,
   h5,
   h6 {
-    .anchor {
+    &:has(> .anchor) {
+      inline-size: fit-content;
+      max-inline-size: 100%;
+    }
+
+    > .anchor {
       @apply transition! -m-0.5! ml-[0.2ch]! p-0.5! select-none! opacity-0! no-underline!;
 
       .anchor-icon {
@@ -33,10 +38,14 @@
       }
     }
 
-    &:hover {
-      .anchor {
+    @media (hover: hover) {
+      &:hover > .anchor {
         @apply opacity-100!;
       }
+    }
+
+    > .anchor:focus-visible {
+      @apply opacity-100!;
     }
   }
 
@@ -221,4 +230,3 @@ body.wallpaper-transparent .custom-md {
     background-color: color-mix(in oklch, var(--btn-plain-bg-active) 68%, transparent);
   }
 }
-
