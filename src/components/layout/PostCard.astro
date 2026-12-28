@@ -4,6 +4,7 @@ import { render } from "astro:content";
 import { Icon } from "astro-icon/components";
 import CoverImage from "@/components/common/CoverImage.astro";
 import PostMetadata from "@/components/layout/PostMeta.astro";
+import PostStatus from "@/components/layout/PostStatus.astro";
 import PostStats from "@/components/layout/PostStats.astro";
 import { siteConfig } from "@/config";
 import { getApiUrlList, processCoverImageSync } from "@/utils/image-utils";
@@ -142,6 +143,7 @@ const minutes = remarkPluginFrontmatter.minutes;
           />
         )
       }
+      <PostStatus status={entry.data.status} />
     </a>
 
     <!-- metadata -->

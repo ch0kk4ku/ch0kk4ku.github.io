@@ -25,6 +25,7 @@ import dayjs from "dayjs";
 import utc from "dayjs/plugin/utc";
 import CoverImage from "@/components/common/CoverImage.astro";
 import PostMetadata from "@/components/layout/PostMeta.astro";
+import PostStatus from "@/components/layout/PostStatus.astro";
 import RecommendedPost from "@/components/misc/RecommendedPost.astro";
 import SeriesNav from "@/components/misc/SeriesNav.astro";
 import SharePoster from "@/components/misc/SharePoster.svelte";
@@ -301,6 +302,7 @@ const seriesData = await getSeriesPosts(entry);
                 class="mb-2 text-xl md:text-2xl font-bold leading-tight text-white"
               >
                 {entry.data.title}
+                <PostStatus status={entry.data.status} onCover />
               </div>
               <PostMetadata
                 variant="cover"
@@ -382,6 +384,7 @@ const seriesData = await getSeriesPosts(entry);
                         before:absolute before:top-3 before:-left-4.5"
             >
               {entry.data.title}
+              <PostStatus status={entry.data.status} />
             </div>
           </div>
         )

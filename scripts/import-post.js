@@ -10,6 +10,7 @@
  *   --date=YYYY-MM-DD     Publication date (defaults to source frontmatter, then today; preserved on update)
  *   --tags=a,b            Comma-separated tags
  *   --category=CTF        Category
+ *   --status=<state>      organizing, updating, or none; defaults to the source property
  *   --description=<text>  Summary (defaults to an excerpt of up to 140 characters; preserved on update)
  *   --image=./cover.avif  Cover image
  *   --strip-prefix        Strip a bracketed prefix such as `(submission)` from filename-based titles
@@ -42,6 +43,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import matter from "gray-matter";
 import sharp from "sharp";
 import {
 	buildPostsIndex,
@@ -148,6 +150,22 @@ function splitFrontmatter(text) {
 
 const { front: sourceFront, body: sourceBody } = splitFrontmatter(raw);
 if (sourceFront) modifications.push("丢弃源文件的 Obsidian frontmatter");
+
+let postStatus;
+try {
+	postStatus = flags.has("status")
+		? flags.get("status")
+		: /^status[ \t]*:/m.test(sourceFront)
+			? matter(`---\n${sourceFront}\n---\n`).data.status
+			: undefined;
+} catch (error) {
+	console.error(`无法读取笔记中的 status：${error.message}`);
+	process.exit(1);
+}
+if (postStatus !== undefined && !["organizing", "updating", "none"].includes(postStatus)) {
+	console.error("无效的文章状态：status 只能是 organizing、updating 或 none。");
+	process.exit(1);
+}
 
 /** Identify lines inside fenced code blocks so normalization can skip them. */
 function fencedLineIndexes(lines) {
@@ -852,7 +870,7 @@ function patchFrontmatter(raw, updates) {
 
 let frontmatter;
 if (keep) {
-	// Update only the title, date, description, cover, tags, and category.
+	// Update the status only when it was explicitly provided.
 	// Preserve other fields, including draft, pinned, series, and license.
 	const updates = {
 		title: yamlString(title),
@@ -861,6 +879,7 @@ if (keep) {
 		image: image ? yamlString(image) : '""',
 		tags: `[${tags.map((t) => yamlString(t)).join(", ")}]`,
 		category: category ? yamlString(category) : '""',
+		...(postStatus !== undefined ? { status: postStatus } : {}),
 	};
 	frontmatter = `---\n${patchFrontmatter(existingFrontRaw, updates)}\n---\n`;
 } else {
@@ -872,6 +891,7 @@ if (keep) {
 		`image: ${image ? yamlString(image) : '""'}`,
 		`tags: [${tags.map((t) => yamlString(t)).join(", ")}]`,
 		`category: ${category ? yamlString(category) : '""'}`,
+		...(postStatus !== undefined ? [`status: ${postStatus}`] : []),
 		"draft: false",
 		"---",
 		"",
