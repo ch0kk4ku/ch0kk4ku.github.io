@@ -3,10 +3,10 @@ import type { CollectionEntry } from "astro:content";
 
 interface Props {
 	status?: CollectionEntry<"posts">["data"]["status"];
-	onCover?: boolean;
+	capsule?: boolean;
 }
 
-const { status, onCover = false } = Astro.props;
+const { status, capsule = false } = Astro.props;
 const label = status === "organizing" ? "整理中" : status === "updating" ? "持续更新" : null;
 ---
 
@@ -15,8 +15,10 @@ const label = status === "organizing" ? "整理中" : status === "updating" ? "�
 		data-post-status={status}
 		data-pagefind-ignore
 		class:list={[
-			"ms-2 inline-flex items-center gap-1.5 align-middle whitespace-nowrap text-xs font-medium leading-tight",
-			onCover ? "text-white/90" : status === "updating" ? "text-(--btn-content)" : "text-(--content-meta)",
+			"inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap text-xs font-medium leading-tight",
+			capsule
+				? "rounded-full bg-(--btn-regular-bg) px-2.5 py-1 text-(--btn-content)"
+				: ["ms-2 align-middle", status === "updating" ? "text-(--btn-content)" : "text-(--content-meta)"],
 		]}
 	>
 		<span aria-hidden="true" class="size-1.5 rounded-full bg-current" />

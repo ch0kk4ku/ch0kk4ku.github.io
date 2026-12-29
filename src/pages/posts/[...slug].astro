@@ -26,6 +26,7 @@ import utc from "dayjs/plugin/utc";
 import CoverImage from "@/components/common/CoverImage.astro";
 import PostMetadata from "@/components/layout/PostMeta.astro";
 import PostStatus from "@/components/layout/PostStatus.astro";
+import PostStats from "@/components/layout/PostStats.astro";
 import RecommendedPost from "@/components/misc/RecommendedPost.astro";
 import SeriesNav from "@/components/misc/SeriesNav.astro";
 import SharePoster from "@/components/misc/SharePoster.svelte";
@@ -250,9 +251,7 @@ const seriesData = await getSeriesPosts(entry);
     type="application/ld+json"
     set:html={JSON.stringify(jsonLd)}
   />
-  <div
-    class="flex w-full rounded-(--radius-large) overflow-hidden relative mb-4"
-  >
+  <div class="relative mb-4 flex w-full overflow-hidden rounded-(--radius-large)">
     <div
       id="post-container"
       class:list={[
@@ -262,117 +261,34 @@ const seriesData = await getSeriesPosts(entry);
     >
       {
         usePostCoverOverlay && processedImage && (
-          <div class="-mx-6 md:-mx-9 -mt-6 mb-6 h-48 md:h-64 relative onload-animation">
-            <CoverImage
-              id="post-cover"
-              src={processedImage}
-              basePath={getFileDirFromPath(entry.filePath || "")}
-              alt={entry.data.title}
-              class="h-full"
-              preview={false}
-              apiUrls={apiUrls}
-            />
-            <div class="absolute inset-x-4 top-3 z-10 flex flex-wrap items-center justify-end gap-x-3 gap-y-1 text-xs font-medium text-white drop-shadow-[0_1px_2px_rgb(0_0_0/0.9)]">
-              <div class="flex items-center gap-1 whitespace-nowrap">
-                <Icon name="material-symbols:notes-rounded" class="text-base" />
-                <span>
-                  {remarkPluginFrontmatter.words}
-                  {" " + i18n(remarkPluginFrontmatter.words === 1 ? I18nKey.wordCount : I18nKey.wordsCount)}
-                </span>
-              </div>
-              <div class="flex items-center gap-1 whitespace-nowrap">
-                <Icon name="material-symbols:schedule-outline-rounded" class="text-base" />
-                <span>
-                  {remarkPluginFrontmatter.minutes}
-                  {" " + i18n(remarkPluginFrontmatter.minutes === 1 ? I18nKey.minuteCount : I18nKey.minutesCount)}
-                </span>
-              </div>
-              {entry.data.password && (
-                <div class="flex items-center gap-1 whitespace-nowrap">
-                  <Icon name="material-symbols:lock-outline" class="text-base" />
-                  <span>{i18n(I18nKey.postEncrypted)}</span>
-                </div>
-              )}
-            </div>
-            <div class="absolute inset-x-0 bottom-0 px-6 md:px-9 pt-10 pb-3 bg-gradient-to-t from-black/80 via-black/45 to-transparent">
-              <div
-                data-pagefind-body
-                data-pagefind-weight="10"
-                data-pagefind-meta="title"
-                class="mb-2 text-xl md:text-2xl font-bold leading-tight text-white"
-              >
-                {entry.data.title}
-                <PostStatus status={entry.data.status} onCover />
-              </div>
-              <PostMetadata
-                variant="cover"
-                className="gap-x-4 gap-y-1"
-                published={entry.data.published}
-                updated={entry.data.updated}
-                category={entry.data.category || undefined}
-                tags={entry.data.tags}
-                id={entry.id}
+          <div class="-mx-6 md:-mx-9 -mt-6 mb-4 relative onload-animation">
+            <div class="relative h-48 md:h-64">
+              <CoverImage
+                id="post-cover"
+                src={processedImage}
+                basePath={getFileDirFromPath(entry.filePath || "")}
+                alt={entry.data.title}
+                class="h-full"
+                preview={false}
+                apiUrls={apiUrls}
               />
-            </div>
-          </div>
-        )
-      }
-
-      <!-- word count and reading time -->
-      {
-        !usePostCoverOverlay && (
-          <div
-            class="flex flex-row text-black/30 dark:text-white/30 gap-5 mb-3 transition onload-animation"
-          >
-            <div class="flex flex-row items-center">
-              <div
-                class="transition h-6 w-6 rounded-md bg-black/5 dark:bg-white/10 text-black/50 dark:text-white/50 flex items-center justify-center mr-2"
-              >
-                <Icon name="material-symbols:notes-rounded" />
-              </div>
-              <div class="text-sm">
-                {remarkPluginFrontmatter.words}
-                {" " + i18n(I18nKey.wordsCount)}
-              </div>
-            </div>
-            <div class="flex flex-row items-center">
-              <div
-                class="transition h-6 w-6 rounded-md bg-black/5 dark:bg-white/10 text-black/50 dark:text-white/50 flex items-center justify-center mr-2"
-              >
-                <Icon name="material-symbols:schedule-outline-rounded" />
-              </div>
-              <div class="text-sm">
-                {remarkPluginFrontmatter.minutes}
-                {
-                  " " +
-                    i18n(
-                      remarkPluginFrontmatter.minutes === 1
-                        ? I18nKey.minuteCount
-                        : I18nKey.minutesCount
-                    )
-                }
-              </div>
-            </div>
-            {entry.data.password && (
-              <div class="flex flex-row items-center">
+              <div class="post-content-title absolute inset-x-0 bottom-0 px-6 md:px-9 pt-10 pb-3 bg-gradient-to-t from-black/80 via-black/45 to-transparent">
                 <div
-                  class="transition h-6 w-6 rounded-md bg-black/5 dark:bg-white/10 text-black/50 dark:text-white/50 flex items-center justify-center mr-2"
+                  data-pagefind-body
+                  data-pagefind-weight="10"
+                  data-pagefind-meta="title"
+                  class="mb-2 text-xl md:text-2xl font-bold leading-tight text-white"
                 >
-                  <Icon name="material-symbols:lock-outline" />
-                </div>
-                <div class="text-sm">
-                  {i18n(I18nKey.postEncrypted)}
+                  {entry.data.title}
                 </div>
               </div>
-            )}
+            </div>
           </div>
         )
       }
 
-      <!-- title -->
-      {
-        !usePostCoverOverlay && (
-          <div class="relative onload-animation">
+      {!usePostCoverOverlay && (
+          <div class="post-content-title relative onload-animation">
             <div
               data-pagefind-body
               data-pagefind-weight="10"
@@ -384,32 +300,40 @@ const seriesData = await getSeriesPosts(entry);
                         before:absolute before:top-3 before:-left-4.5"
             >
               {entry.data.title}
-              <PostStatus status={entry.data.status} />
             </div>
           </div>
-        )
-      }
+      )}
 
-      <!-- metadata -->
-      {
-        !usePostCoverOverlay && (
-          <div class="onload-animation">
-            <PostMetadata
-              className="mb-5"
-              published={entry.data.published}
-              updated={entry.data.updated}
-              tags={entry.data.tags}
-              category={entry.data.category || undefined}
-              id={entry.id}
-            />
-            {
-              !showPostCover && (
-                <div class="border-(--line-divider) border-dashed border-b mt-3 mb-5" />
-              )
-            }
-          </div>
-        )
-      }
+      <div class="post-info mb-4 grid gap-y-2 text-sm text-(--content-meta) onload-animation md:flex md:items-start md:justify-between md:gap-x-4">
+        <div class="flex min-w-0 flex-wrap items-center gap-x-4 gap-y-2 md:order-last md:ms-auto md:justify-end">
+          <PostStats
+            published={entry.data.published}
+            words={remarkPluginFrontmatter.words}
+            minutes={remarkPluginFrontmatter.minutes}
+            showPublished={false}
+            showIcons
+          />
+          {entry.data.password && (
+            <span class="inline-flex items-center gap-1 whitespace-nowrap font-medium">
+              <Icon name="material-symbols:lock-outline" class="text-base" />
+              {i18n(I18nKey.postEncrypted)}
+            </span>
+          )}
+          <div class="ms-auto empty:hidden"><PostStatus status={entry.data.status} capsule /></div>
+        </div>
+        <PostMetadata
+          className="min-w-0 md:order-first"
+          published={entry.data.published}
+          updated={entry.data.updated}
+          tags={entry.data.tags}
+          category={entry.data.category || undefined}
+          id={entry.id}
+        />
+      </div>
+
+      {!showPostCover && (
+        <div class="hidden md:block border-(--line-divider) border-dashed border-b mt-3 mb-5 onload-animation" />
+      )}
 
       {
         seriesData && (
@@ -743,3 +667,43 @@ const seriesData = await getSeriesPosts(entry);
   <!-- 评论 -->
   {entry.data.comment && !entry.data.password && <Comment post={entry} />}
 </MainGridLayout>
+
+<style>
+  .post-info :global(:is(.post-meta-root, .post-stats-root)) {
+    gap: 0.25rem 0.75rem;
+    color: inherit;
+  }
+
+  .post-info :global(.post-meta-root .text-50),
+  .post-info :global(.post-stats-root .text-xs) {
+    font-size: inherit;
+    line-height: inherit;
+    color: var(--content-meta);
+  }
+
+  .post-info :global(:is(.meta-icon, .post-stats-icon)) {
+    flex: 0 0 1.25rem;
+    width: 1.25rem;
+    height: 1.25rem;
+    margin-inline: 0 0.375rem;
+    background-color: var(--license-block-bg);
+    color: var(--content-meta);
+  }
+
+  .post-info :global(:is(.meta-icon, .post-stats-icon) svg) {
+    font-size: 0.875rem;
+  }
+
+  .post-info :global(.post-stats-divider) {
+    display: none;
+  }
+
+  .post-info :global(.post-meta-tags) {
+    width: auto;
+  }
+
+  .post-info :global(.post-meta-root a.text-50:hover),
+  .post-info :global(.post-meta-root a.text-50:focus-visible) {
+    color: var(--btn-content);
+  }
+</style>

@@ -66,7 +66,7 @@ const visibleTags =
     "post-meta-root flex flex-wrap items-center gap-4 gap-x-4 gap-y-2",
     {
       "text-neutral-500 dark:text-neutral-400": variant === "default",
-      "post-meta-cover text-white/90": variant === "cover",
+      "post-meta-cover text-neutral-500 dark:text-neutral-400 md:text-white/90 md:dark:text-white/90": variant === "cover",
     },
     className,
   ]}
@@ -301,6 +301,7 @@ const visibleTags =
     flex-shrink: 0;
   }
 
+  @media (min-width: 768px) {
   .post-meta-cover .text-50,
   .post-meta-cover .meta-divider {
     color: rgb(255 255 255 / 0.9) !important;
@@ -337,6 +338,7 @@ const visibleTags =
 
   .post-meta-cover a:active::before {
     background-color: rgb(255 255 255 / 0.26) !important;
+  }
   }
 
   @media (max-width: 767px) {

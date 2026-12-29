@@ -50,3 +50,12 @@
         font-size: 2.35rem;
     }
 }
+
+/* Keep the in-card title as a fallback when the desktop hero title is absent. */
+@media (min-width: 1024px) {
+    html:is([data-wallpaper-mode="banner"], [data-wallpaper-mode="fullscreen"][data-fullscreen-layout="classic"])
+        body:not(.immersive-reading):not(.is-home):has(#banner-overlay-container .banner-post-title)
+        #post-container .post-content-title {
+        display: none;
+    }
+}
