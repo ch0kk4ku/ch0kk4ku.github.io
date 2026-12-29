@@ -47,12 +47,9 @@ export const sidebarLayoutConfig: SidebarLayoutConfig = {
 		{
 			// 组件类型：公告组件
 			type: "announcement",
-			// 是否启用该组件
-			// Disabled: there is no announcement to publish. Set this to true and fill in
-			// content in announcementConfig.ts when you have one.
-			enable: false,
-			// 组件位置
-			position: "top",
+			enable: true,
+			// Keep the announcement in the same sticky stack as the profile card.
+			position: "sticky",
 			// 是否在文章详情页显示
 			showOnPostPage: true,
 		},
@@ -253,7 +250,7 @@ export const sidebarLayoutConfig: SidebarLayoutConfig = {
 			type: "announcement",
 			// 是否启用该组件
 			// Disabled to match the left sidebar. The settings remain in announcementConfig.ts.
-			enable: false,
+			enable: true,
 			// 是否在文章详情页显示
 			showOnPostPage: true,
 		},

@@ -1,0 +1,12 @@
+.heimu {
+	background-color: #252525;
+	color: #fff;
+	-webkit-box-decoration-break: clone;
+	box-decoration-break: clone;
+}
+
+.heimu:not(:hover, :active),
+.heimu:not(:hover, :active) * {
+	color: transparent !important;
+	text-shadow: none !important;
+}
