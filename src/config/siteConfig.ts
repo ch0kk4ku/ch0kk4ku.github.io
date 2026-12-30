@@ -66,7 +66,7 @@ export const siteConfig: SiteConfig = {
 
 	// 站点关键词
 	// ⚠️ 占位符：替换成你自己的站点关键词
-	keywords: ["Ch0kk4ku", "博客", "技术笔记", "Astro", "Firefly"],
+	keywords: ["Ch0kk4ku", "Chokkaku", "ch0kk4ku", "chokkaku", "cck", "秋卡库", "博客", "技术笔记"],
 
 	// 主题色
 	themeColor: {
@@ -254,7 +254,7 @@ export const siteConfig: SiteConfig = {
 		// 文章页底部的"上次编辑时间"卡片开关
 		showLastModified: true,
 		// 文章过期阈值（天数），超过此天数才显示"上次编辑"卡片
-		outdatedThreshold: 30,
+		outdatedThreshold: 60,
 		// Whether to show the article-page share button (disabled on request)
 		share: false,
 		// 是否显示上一篇/下一篇文章导航
