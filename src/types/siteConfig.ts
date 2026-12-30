@@ -67,6 +67,7 @@ export type SiteConfig = {
 	}>;
 
 	navbar: {
+		showLogo?: boolean; // Whether to show the logo next to the navbar title.
 		/** 导航栏Logo图标，可选类型：icon库、本地图片、网络图片链接 */
 		logo?: {
 			type: "icon" | "image" | "url";

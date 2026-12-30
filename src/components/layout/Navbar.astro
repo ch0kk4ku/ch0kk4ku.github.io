@@ -69,7 +69,8 @@ const hasDisplaySettings =
 const links: NavBarLink[] = resolveNavMenuLinks();
 
 // 处理导航栏 Logo 图片，image / url 类型支持亮暗色分别设置
-const logoConfig = siteConfig.navbar.logo;
+const showNavbarLogo = siteConfig.navbar.showLogo ?? true;
+const logoConfig = showNavbarLogo ? siteConfig.navbar.logo : undefined;
 const logoAlt = logoConfig?.alt || siteConfig.title;
 const logoIsImage = logoConfig?.type === "image" || logoConfig?.type === "url";
 const logoBaseClass = "navbar-logo h-7 w-7 mb-1 mr-2 object-contain";
@@ -165,7 +166,7 @@ const logoVariants = await Promise.all(
                     "flex flex-row items-center text-md",
                     siteConfig.navbar.followTheme ? "text-(--primary)" : "dark:text-white text-black"
                 ]} style="font-family: var(--font-navbar-title, inherit)">
-                                    {logoConfig?.type === "icon" ? (
+                                    {showNavbarLogo && (logoConfig?.type === "icon" ? (
                                         <Icon name={logoConfig.value || "material-symbols:home-pin-outline"} class="navbar-logo text-[1.75rem] mb-1 mr-2" />
                                     ) : logoIsImage && logoVariants.length > 0 ? (
                                         logoVariants.map((variant) => variant.image ? (
@@ -185,7 +186,7 @@ const logoVariants = await Promise.all(
                                         ))
                                     ) : (
                                         <Icon name="material-symbols:home-pin-outline" class="navbar-logo text-[1.75rem] mb-1 mr-2" />
-                                    )}
+                                    ))}
                     {navbarTitle}
                 </div>
             </a>
