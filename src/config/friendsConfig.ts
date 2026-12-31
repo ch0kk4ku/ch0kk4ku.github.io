@@ -122,6 +122,15 @@ export const friendsConfig: FriendLink[] = [
 		weight: 15,
 		enabled: true,
 	},
+	{
+		title: "w00yun",
+		imgurl: "/friends/w00yun.jpg",
+		desc: "你内心一定有着某种火焰，把你与其他人区别开来。",
+		siteurl: "https://nitsugaoo.github.io/",
+		tags: ["Blog"],
+		weight: 12,
+		enabled: true,
+	},
 ];
 
 // 获取启用的友链并进行排序
