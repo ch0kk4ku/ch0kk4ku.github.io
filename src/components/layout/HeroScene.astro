@@ -1,0 +1,65 @@
+---
+import foreground from "@/assets/images/DesktopWallpaper/dm1-foreground.webp";
+import { heroSceneMode } from "@/config/heroScene";
+
+interface Props {
+	wallpaper: string | undefined;
+	position: string | undefined;
+}
+
+const { wallpaper, position = "center" } = Astro.props;
+const scenes = {
+	normal: null,
+	fireworks: {
+		wallpaper: "assets/images/DesktopWallpaper/dm1.jpg",
+		foreground: foreground.src,
+	},
+} as const;
+const scene = scenes[heroSceneMode];
+---
+
+{scene && scene.wallpaper === wallpaper && (
+	<firefly-hero-scene
+		data-mode={heroSceneMode}
+		data-foreground={scene.foreground}
+		style={`--hero-scene-position: ${position}`}
+		aria-hidden="true"
+		class="hero-scene"
+	>
+		<div class="hero-particles" data-hero-particles></div>
+	</firefly-hero-scene>
+)}
+
+<style>
+	.hero-scene {
+		display: none;
+		position: absolute;
+		inset: 0;
+		z-index: 6;
+		pointer-events: none;
+		overflow: hidden;
+		isolation: isolate;
+	}
+
+	:global(html[data-wallpaper-mode="banner"]:not([data-bg-video-playing]):not(.is-page-transitioning) body.is-home:not(.immersive-reading)) .hero-scene {
+		display: block;
+	}
+
+	.hero-particles,
+	.hero-particles :global(canvas),
+	.hero-scene :global([data-hero-foreground]) {
+		position: absolute;
+		inset: 0;
+		width: 100%;
+		height: 100%;
+	}
+
+	.hero-scene :global([data-hero-foreground]) {
+		object-fit: cover;
+		object-position: var(--hero-scene-position);
+	}
+</style>
+
+<script>
+	import "./hero-scene/runtime";
+</script>

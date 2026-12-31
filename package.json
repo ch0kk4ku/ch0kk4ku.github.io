@@ -78,6 +78,7 @@
     "ec-lang-logo": "^1.0.5",
     "expressive-code-collapsible": "^0.1.0",
     "expressive-code-language-badge": "^1.1.0",
+    "fireworks-js": "2.10.8",
     "github-slugger": "^2.0.0",
     "glob": "^13.0.6",
     "gray-matter": "^4.0.3",

@@ -4,7 +4,9 @@ import ScrollDownIndicator from "@/components/controls/ScrollDownIndicator.astro
 import BackgroundPlayer from "@/components/features/BackgroundPlayer.astro";
 import BannerHomeTextOverlay from "@/components/layout/BannerHomeTextOverlay.astro";
 import BannerPostMetaOverlay from "@/components/layout/BannerPostMetaOverlay.astro";
+import HeroScene from "@/components/layout/HeroScene.astro";
 import { backgroundWallpaper } from "@/config";
+import { heroSceneMode } from "@/config/heroScene";
 import type {
 	BannerPostMeta,
 	BannerVisibilityState,
@@ -531,6 +533,10 @@ const wallpaperPosition = state.isFullscreenMode
     
     {backgroundWallpaper.playerEnable && typeof backgroundWallpaper.src === "object" && !Array.isArray(backgroundWallpaper.src) && backgroundWallpaper.src.playerUrl && (
         <BackgroundPlayer playerUrl={backgroundWallpaper.src.playerUrl} playerMode={backgroundWallpaper.common?.playerMode ?? "order"} />
+    )}
+
+    {heroSceneMode !== "normal" && !state.hasMultipleImages && backgroundImages.desktop[0] === backgroundImages.mobile[0] && (
+        <HeroScene wallpaper={backgroundImages.desktop[0]} position={backgroundWallpaper.banner?.position} />
     )}
 
     <div id="banner-dim-container" class="absolute inset-0 z-10 pointer-events-none">
