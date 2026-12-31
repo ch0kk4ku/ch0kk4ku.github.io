@@ -3,11 +3,18 @@ import { heroFireworks } from "@/config/heroScene";
 
 export function startFireworks(container: HTMLElement): () => void {
 	const settings = heroFireworks;
+	const rate = settings.launchesPerSecond;
+	if (!Number.isInteger(rate) || rate < 1 || rate > 6) return () => {};
+	const slotMs = 1000 / rate;
+	const clampHeight = (height: number) => Math.max(50, Math.min(95, height));
+	const heightMin = clampHeight(Math.min(settings.heightMin, settings.heightMax));
+	const heightMax = clampHeight(Math.max(settings.heightMin, settings.heightMax));
 	const decay = (100 - settings.particleDecay) / 100;
 	const fireworks = new Fireworks(container, {
 		autoresize: false,
 		intensity: 0,
-		delay: { min: 1, max: 1 },
+		// Only launch rockets from the timer below.
+		delay: { min: 1_000_000, max: 1_000_000 },
 		sound: { enabled: false },
 		mouse: { click: false, move: false },
 		hue: { min: settings.hueMin, max: settings.hueMax },
@@ -18,16 +25,19 @@ export function startFireworks(container: HTMLElement): () => void {
 		brightness: { min: 62, max: 82 },
 		flickering: 0,
 	});
-	fireworks.start();
 
-	function launch(point: number): void {
+	function launch(): void {
 		const { clientWidth: width, clientHeight: height } = container;
 		if (!width || !height) return;
-		const y = Math.round((height * (100 - settings.height)) / 100);
+		const point = 12 + Math.floor(Math.random() * 77);
+		const burstHeight = heightMin + Math.random() * (heightMax - heightMin);
+		const y = Math.round((height * (100 - burstHeight)) / 100);
 		const compact = width < 640;
 		fireworks.updateOptions({
 			rocketsPoint: { min: point, max: point },
-			particles: compact ? Math.ceil(settings.particles * 0.65) : settings.particles,
+			particles: compact
+				? Math.ceil(settings.particles * 0.65)
+				: settings.particles,
 			friction: (compact ? 0.82 : 0.875) + settings.size * 0.009,
 			explosion: Math.max(2, Math.round(settings.size * (compact ? 0.7 : 1))),
 		});
@@ -43,21 +53,25 @@ export function startFireworks(container: HTMLElement): () => void {
 		fireworks.updateSize();
 	});
 	resize.observe(container);
-	const timers = new Map<number, number>();
-	const min = Math.min(settings.intervalMinMs, settings.intervalMaxMs);
-	const max = Math.max(settings.intervalMinMs, settings.intervalMaxMs);
-	function schedule(point: number, earliest: number): void {
-		const delay = earliest + Math.random() * (max - earliest);
-		timers.set(point, window.setTimeout(() => {
-			launch(point);
-			schedule(point, min);
-		}, delay));
+	const pending = new Set<number>();
+	function schedule(callback: () => void, delay: number): void {
+		const timer = window.setTimeout(() => {
+			pending.delete(timer);
+			callback();
+		}, delay);
+		pending.add(timer);
 	}
-	// Give each origin a random starting phase, then use the configured repeat range.
-	for (const point of new Set(settings.launchPoints)) schedule(point, 220);
+	function scheduleSecond(): void {
+		// Randomize within slots to preserve the rate without clustering every launch.
+		for (let i = 0; i < rate; i++) {
+			schedule(launch, (i + Math.random()) * slotMs);
+		}
+		schedule(scheduleSecond, 1000);
+	}
+	scheduleSecond();
 	return () => {
-		for (const timer of timers.values()) window.clearTimeout(timer);
-		timers.clear();
+		for (const timer of pending) window.clearTimeout(timer);
+		pending.clear();
 		resize.disconnect();
 		fireworks.stop(true);
 		container.replaceChildren();

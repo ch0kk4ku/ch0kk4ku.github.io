@@ -4,10 +4,10 @@ export type HeroSceneMode = "normal" | "fireworks";
 export const heroSceneMode: HeroSceneMode = "fireworks";
 
 export interface HeroFireworksSettings {
-	launchPoints: number[];
-	intervalMinMs: number;
-	intervalMaxMs: number;
-	height: number;
+	launchesPerSecond: number;
+	// Burst height as a percentage of the banner, measured from the bottom.
+	heightMin: number;
+	heightMax: number;
 	particles: number;
 	size: number;
 	hueMin: number;
@@ -19,15 +19,14 @@ export interface HeroFireworksSettings {
 }
 
 export const heroFireworks: HeroFireworksSettings = {
-	launchPoints: [26, 68, 43, 50, 76, 33, 14, 85],
-	intervalMinMs: 2400,
-	intervalMaxMs: 5300,
-	height: 70,
+	launchesPerSecond: 1,
+	heightMin: 55,
+	heightMax: 80,
 	particles: 48,
 	size: 5,
 	hueMin: 15,
 	hueMax: 58,
-	speed: 10,
+	speed: 4,
 	traceLength: 3,
 	trailFade: 50,
 	particleDecay: 96,
