@@ -23,11 +23,11 @@ export const heroFireworks: HeroFireworksSettings = {
 	heightMin: 55,
 	heightMax: 80,
 	particles: 48,
-	size: 5,
+	size: 10,
 	hueMin: 15,
 	hueMax: 58,
 	speed: 4,
 	traceLength: 3,
-	trailFade: 50,
+	trailFade: 40,
 	particleDecay: 96,
 };

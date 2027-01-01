@@ -19,10 +19,17 @@ export function startFireworks(container: HTMLElement): () => void {
 		mouse: { click: false, move: false },
 		hue: { min: settings.hueMin, max: settings.hueMax },
 		traceSpeed: settings.speed,
+		acceleration: 1.025,
 		traceLength: settings.traceLength,
 		opacity: settings.trailFade / 100,
-		decay: { min: decay, max: decay },
-		brightness: { min: 62, max: 82 },
+		// Embers fade at different rates, so the burst thins out gradually.
+		decay: { min: decay * 0.4, max: decay * 1.2 },
+		brightness: { min: 52, max: 90 },
+		gravity: 1.1,
+		lineWidth: {
+			trace: { min: 0.65, max: 1.05 },
+			explosion: { min: 0.45, max: 1.25 },
+		},
 		flickering: 0,
 	});
 
@@ -38,8 +45,8 @@ export function startFireworks(container: HTMLElement): () => void {
 			particles: compact
 				? Math.ceil(settings.particles * 0.65)
 				: settings.particles,
-			friction: (compact ? 0.82 : 0.875) + settings.size * 0.009,
-			explosion: Math.max(2, Math.round(settings.size * (compact ? 0.7 : 1))),
+			friction: (compact ? 0.86 : 0.9) + settings.size * 0.006,
+			explosion: Math.max(3, Math.round(settings.size * (compact ? 0.45 : 0.65))),
 		});
 		// v2.10.8 samples X from [x, width - 2*x] and Y from [y, height/2].
 		// Collapse both intervals; launch() captures the target synchronously.
